@@ -1,0 +1,178 @@
+import { Router } from "express";
+import { randomUUID } from "node:crypto";
+import { env } from "../config/env.js";
+import { availableCredits } from "../services/clothsy.service.js";
+const r = Router(),
+  sessions = new Map();
+const {
+  GOOGLE_CLIENT_ID: client_id,
+  GOOGLE_CLIENT_SECRET: client_secret,
+  GOOGLE_REDIRECT_URI:
+    redirect_uri = "http://localhost:4000/api/studio/callback",
+} = process.env;
+const google = !!(client_id && client_secret);
+const sid = (req) =>
+  req.headers.cookie?.match(/(?:^|; )sl_session=([^;]+)/)?.[1];
+const session = (req) => sessions.get(sid(req));
+setInterval(() => {
+  for (const [id, v] of sessions) if (v.until < Date.now()) sessions.delete(id);
+}, 60000).unref();
+r.use((req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
+r.get("/", async (req, res) => {
+  const remaining = await availableCredits().catch(() => 0);
+  res.json({
+    google,
+    connected: !!session(req)?.token,
+    ai: !!env.geminiApiKey,
+    live: remaining > 0,
+    compare: remaining >= 2,
+  });
+});
+r.get("/connect", (req, res) => {
+  if (!google) return res.sendStatus(503);
+  const state = randomUUID(),
+    id = randomUUID();
+  sessions.set(id, { state, until: Date.now() + 600000 });
+  res.cookie("sl_session", id, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: redirect_uri.startsWith("https"),
+    path: "/api/studio",
+  });
+  res.redirect(
+    "https://accounts.google.com/o/oauth2/v2/auth?" +
+      new URLSearchParams({
+        client_id,
+        redirect_uri,
+        state,
+        response_type: "code",
+        scope: "https://www.googleapis.com/auth/calendar.readonly",
+        access_type: "offline",
+        prompt: "consent",
+      }),
+  );
+});
+async function json(url, options) {
+  const response = await fetch(url, {
+    ...options,
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) throw Error("Provider unavailable");
+  return response.json();
+}
+const token = (params) =>
+  json("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    body: new URLSearchParams({ client_id, client_secret, ...params }),
+  });
+r.get("/callback", async (req, res) => {
+  const s = session(req);
+  try {
+    if (
+      !s?.state ||
+      req.query.state !== s.state ||
+      !req.query.code ||
+      s.until < Date.now()
+    )
+      throw Error();
+    delete s.state;
+    s.token = await token({
+      code: req.query.code,
+      redirect_uri,
+      grant_type: "authorization_code",
+    });
+    s.until = Date.now() + 86400000;
+    s.refresh = Date.now() + 3300000;
+    res.redirect("/#planner");
+  } catch {
+    res.redirect("/?calendar=error#planner");
+  }
+});
+r.post("/disconnect", (req, res) => {
+  sessions.delete(sid(req));
+  res.sendStatus(204);
+});
+r.get("/events", async (req, res) => {
+  const s = session(req);
+  try {
+    if (!s?.token || s.until < Date.now()) throw Error();
+    if (s.refresh < Date.now()) {
+      Object.assign(
+        s.token,
+        await token({
+          refresh_token: s.token.refresh_token,
+          grant_type: "refresh_token",
+        }),
+      );
+      s.refresh = Date.now() + 3300000;
+    }
+    const data = await json(
+      "https://www.googleapis.com/calendar/v3/calendars/primary/events?" +
+        new URLSearchParams({
+          timeMin: new Date().toISOString(),
+          singleEvents: true,
+          orderBy: "startTime",
+          maxResults: 100,
+        }),
+      { headers: { Authorization: "Bearer " + s.token.access_token } },
+    );
+    res.json(
+      data.items
+        .filter((x) => x.start)
+        .map((x) => ({
+          id: "g" + x.id,
+          title: x.summary || "Event",
+          at: Date.parse(x.start.dateTime || x.start.date + "T09:00"),
+          location: x.location,
+          source: "Google",
+        })),
+    );
+  } catch {
+    res.status(401).json({ error: "Reconnect Google Calendar." });
+  }
+});
+r.post("/suggest", async (req, res) => {
+  if (!env.geminiApiKey) return res.sendStatus(503);
+  const { image, context } = req.body;
+  const parts = [];
+  if (image) {
+    const m = image.match(/^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/);
+    if (!m) return res.sendStatus(400);
+    parts.push(
+      { inline_data: { mime_type: "image/" + m[1], data: m[2] } },
+      {
+        text: "Describe the garment. Return only JSON strings for name, category (Tops, Outerwear, Knitwear, Bottoms, Dresses, Traditional, Footwear or Accessories), type, color, pattern, style, occasions (space-separated subset of Work Party Travel Casual Wedding).",
+      },
+    );
+  } else
+    parts.push({
+      text:
+        "Return JSON with occasion (Work, Party, Travel, Casual or Wedding), ids (ranked array of up to 3 matching closet item IDs), tip (one concrete sentence using their preferences). User data: " +
+        JSON.stringify(context)?.slice(0, 30000),
+    });
+  try {
+    const data = await json(
+      "https://generativelanguage.googleapis.com/v1beta/models/" +
+        (process.env.GEMINI_MODEL || "gemini-2.5-flash") +
+        ":generateContent",
+      {
+        method: "POST",
+        headers: {
+          "x-goog-api-key": env.geminiApiKey,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          contents: [{ parts }],
+          generationConfig: { responseMimeType: "application/json" },
+        }),
+      },
+    );
+    res.json(JSON.parse(data.candidates[0].content.parts[0].text));
+  } catch {
+    res.sendStatus(502);
+  }
+});
+export default r;

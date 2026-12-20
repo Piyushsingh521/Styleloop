@@ -3,3 +3,11 @@ node_modules/
 server/uploads/*
 !server/uploads/.gitkeep
 server/src/data/db.json
+
+client/dist/
+
+# Local secrets and generated try-on results
+.env.*
+!.env.example
+StyleLoop-live-preview.*
+

@@ -1,101 +1,52 @@
-import { Router } from 'express';
-import { upload } from '../config/upload.js';
-import { readDb, writeDb } from '../data/store.js';
-import { runClothsyTryOn } from '../services/clothsy.service.js';
-
+import { Router } from "express";
+import multer from "multer";
+import { env } from "../config/env.js";
+import { tryOn } from "../services/clothsy.service.js";
 const router = Router();
-
-function recordTryOn(db, result, garmentName, garmentImageUrl, personImageUrl) {
-  if (result.cached) return;
-  db.tryOnHistory.unshift({
-    id: result.taskId,
-    garmentName,
-    garmentImageUrl,
-    personImageUrl,
-    resultUrl: result.resultUrl,
-    demoMode: result.demoMode,
-    latencyMs: result.latencyMs,
-    createdAt: new Date().toISOString()
-  });
-  db.tryOnHistory = db.tryOnHistory.slice(0, 30);
+const input = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 4194304, files: 3, fields: 3, fieldSize: 512 },
+}).fields([
+  { name: "personImage", maxCount: 1 },
+  { name: "garmentImage", maxCount: 2 },
+]);
+function valid(file) {
+  if (file?.mimetype === "image/jpeg")
+    return file.buffer.subarray(0, 3).toString("hex") === "ffd8ff";
+  return (
+    file?.mimetype === "image/png" &&
+    file.buffer.subarray(0, 8).toString("hex") === "89504e470d0a1a0a"
+  );
 }
-
-router.post('/', upload.single('personImage'), async (req, res) => {
+router.post(["/", "/compare"], input, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  if (req.body?.consentConfirmed !== "true")
+    return res
+      .status(400)
+      .json({ error: "Adult consent and image rights are required." });
+  const person = req.files?.personImage?.[0],
+    files = req.files?.garmentImage;
+  const pair = req.path === "/compare";
+  if (!valid(person) || files?.length !== (pair ? 2 : 1) || !files.every(valid))
+    return res
+      .status(400)
+      .json({ error: "Provide a portrait and one JPEG or PNG per garment." });
+  if (!env.clothsyApiKey)
+    return res.status(503).json({ error: "Clothsy is not configured." });
   try {
-    const { personImageUrl, garmentImageUrl, garmentName, consentConfirmed } = req.body;
-    const consent = consentConfirmed === true || consentConfirmed === 'true';
-    const resolvedPersonUrl = req.file ? `/uploads/${req.file.filename}` : personImageUrl;
-
-    const db = readDb();
-    const result = await runClothsyTryOn({
-      personImageUrl: resolvedPersonUrl,
-      personLocalPath: req.file?.path,
-      garmentImageUrl,
-      garmentName,
-      consentConfirmed: consent,
-      tryOnHistory: db.tryOnHistory
-    });
-
-    recordTryOn(db, result, garmentName, garmentImageUrl, resolvedPersonUrl);
-    writeDb(db);
-    res.json(result);
-  } catch (err) {
-    res.status(400).json({ error: err.message });
+    const [left, right] = await tryOn(
+      person,
+      files.map((file, i) => ({
+        file,
+        title: String(req.body["title" + i] || "Garment").slice(0, 120),
+      })),
+    );
+    res.json(pair ? { left, right } : left);
+  } catch (e) {
+    res.status(502).json({ error: e.message });
   }
 });
-
-// Side-by-side comparison of 2 garments (e.g., Rewear vs. Purchase, or Option A vs. Option B)
-router.post('/compare', upload.single('personImage'), async (req, res) => {
-  try {
-    const {
-      personImageUrl,
-      leftGarmentImageUrl,
-      leftGarmentName,
-      rightGarmentImageUrl,
-      rightGarmentName,
-      consentConfirmed
-    } = req.body;
-    const consent = consentConfirmed === true || consentConfirmed === 'true';
-    const resolvedPersonUrl = req.file ? `/uploads/${req.file.filename}` : personImageUrl;
-
-    if (!leftGarmentImageUrl || !rightGarmentImageUrl) {
-      return res.status(400).json({ error: 'Two garment images are required for side-by-side comparison.' });
-    }
-
-    const startedAt = Date.now();
-    const db = readDb();
-
-    const [left, right] = await Promise.all([
-      runClothsyTryOn({
-        personImageUrl: resolvedPersonUrl,
-        personLocalPath: req.file?.path,
-        garmentImageUrl: leftGarmentImageUrl,
-        garmentName: leftGarmentName || 'Option A',
-        consentConfirmed: consent,
-        tryOnHistory: db.tryOnHistory
-      }),
-      runClothsyTryOn({
-        personImageUrl: resolvedPersonUrl,
-        personLocalPath: req.file?.path,
-        garmentImageUrl: rightGarmentImageUrl,
-        garmentName: rightGarmentName || 'Option B',
-        consentConfirmed: consent,
-        tryOnHistory: db.tryOnHistory
-      })
-    ]);
-
-    recordTryOn(db, left, left.garmentName, leftGarmentImageUrl, resolvedPersonUrl);
-    recordTryOn(db, right, right.garmentName, rightGarmentImageUrl, resolvedPersonUrl);
-    writeDb(db);
-
-    res.json({
-      left,
-      right,
-      totalLatencyMs: Date.now() - startedAt
-    });
-  } catch (err) {
-    res.status(400).json({ error: err.message });
-  }
-});
-
+router.use((err, req, res, next) =>
+  res.status(400).json({ error: err.message }),
+);
 export default router;

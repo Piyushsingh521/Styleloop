@@ -5,12 +5,23 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "test": "node --test",
+    "smoke": "node smoke.mjs",
+    "clothsy:setup": "powershell.exe -NoProfile -File ./setup-clothsy.ps1",
+    "clothsy:check": "node setup-clothsy.mjs --check"
   },
   "dependencies": {
+    "@fontsource/dm-sans": "^5.3.1",
+    "@fontsource/instrument-serif": "^5.3.1",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "multer": "^1.4.5-lts.1"
+    "lucide-static": "^1.94.0",
+    "multer": "^2.5.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3"
   }
 }
