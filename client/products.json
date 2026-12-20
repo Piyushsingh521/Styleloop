@@ -1,0 +1,353 @@
+[
+  {
+    "id": "shop10756866015413",
+    "brand": "American Giant",
+    "name": "Tennis Dress",
+    "color": "Lilac",
+    "category": "Dresses",
+    "price": 50,
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL"
+    ],
+    "url": "https://www.american-giant.com/products/womens-tennis-dress",
+    "src": "/img/shop/shop10756866015413.jpg",
+    "source": "https://cdn.shopify.com/s/files/1/0081/3449/2257/files/W2-7F-62-VRG_43956.jpg?v=1746655453&width=900",
+    "style": "Casual",
+    "type": "Dress",
+    "occasions": "Party Casual"
+  },
+  {
+    "id": "shop7759505293389",
+    "brand": "Taylor Stitch",
+    "name": "California Shirt",
+    "color": "Blue",
+    "category": "Tops",
+    "price": 128,
+    "sizes": [
+      "XS - 36",
+      "M - 40",
+      "L - 42",
+      "XL - 44",
+      "XXL - 46"
+    ],
+    "url": "https://www.taylorstitch.com/products/california-shirt-in-washed-indigo-slub-2612",
+    "src": "/img/shop/shop7759505293389.jpg",
+    "source": "https://cdn.shopify.com/s/files/1/0070/1922/files/Q426_The_California_Shirt_in_Washed_Indigo_Slub_PDP_004.jpg?v=1796151249&width=900",
+    "style": "Classic",
+    "type": "Shirt",
+    "occasions": "Work Casual Travel"
+  },
+  {
+    "id": "shop7784909996118",
+    "brand": "Everlane",
+    "name": "Vintage Fleece Logo Cropped Sweatshirt",
+    "color": "Ivory",
+    "category": "Knitwear",
+    "price": 98,
+    "sizes": [
+      "XXS",
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "url": "https://www.everlane.com/products/womens-made-usa-logo-cropped-sweatshirt-bone",
+    "src": "/img/shop/shop7784909996118.jpg",
+    "source": "https://cdn.shopify.com/s/files/1/0623/7916/3734/files/F-SWTS-OLF-ICON-CR-BNE0.jpg?v=1796926232&width=900",
+    "style": "Casual",
+    "type": "Sweatshirt",
+    "occasions": "Casual Travel"
+  },
+  {
+    "id": "shop10666858840245",
+    "brand": "American Giant",
+    "name": "Classic Full Zip Split Seam Vault",
+    "color": "Green",
+    "category": "Outerwear",
+    "price": 138,
+    "sizes": [
+      "L"
+    ],
+    "url": "https://www.american-giant.com/products/womens-classic-full-zip-split-seam-vault",
+    "src": "/img/shop/shop10666858840245.jpg",
+    "source": "https://cdn.shopify.com/s/files/1/0081/3449/2257/files/W1-23A-28-BGGM_2082_5d32e18f-7d06-405f-a701-e703af173d51.jpg?v=1793855741&width=900",
+    "style": "Casual",
+    "type": "Vault",
+    "occasions": "Casual Travel"
+  },
+  {
+    "id": "shop10666857660597",
+    "brand": "American Giant",
+    "name": "Classic Cotton Crew Tee Mike Rowe",
+    "color": "White",
+    "category": "Tops",
+    "price": 20,
+    "sizes": [
+      "XS",
+      "L",
+      "XL"
+    ],
+    "url": "https://www.american-giant.com/products/womens-classic-cotton-crew-tee-mike-rowe",
+    "src": "/img/shop/shop10666857660597.jpg",
+    "source": "https://cdn.shopify.com/s/files/1/0081/3449/2257/files/W2-2T-1MR-WH_56374_d15623af-2264-43d1-8741-aa135d8e534c.jpg?v=1793855712&width=900",
+    "style": "Casual",
+    "type": "Rowe",
+    "occasions": "Casual Travel"
+  },
+  {
+    "id": "shop7759505391693",
+    "brand": "Taylor Stitch",
+    "name": "Sunset Cardigan",
+    "color": "Rust",
+    "category": "Knitwear",
+    "price": 158,
+    "sizes": [
+      "XS - 36",
+      "S - 38",
+      "M - 40",
+      "L - 42",
+      "XL - 44",
+      "XXL - 46"
+    ],
+    "url": "https://www.taylorstitch.com/products/sunset-cardigan-in-rust-terry-2611",
+    "src": "/img/shop/shop7759505391693.jpg",
+    "source": "https://cdn.shopify.com/s/files/1/0070/1922/files/Q426_TheSunsetCardigan-RustTerry_PDP_001.jpg?v=1793995764&width=900",
+    "style": "Classic",
+    "type": "Cardigan",
+    "occasions": "Work Casual Travel"
+  },
+  {
+    "id": "shop7791071330390",
+    "brand": "Everlane",
+    "name": "Varsity Logo Tee",
+    "color": "Grey",
+    "category": "Tops",
+    "price": 38,
+    "sizes": [
+      "XXS",
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "url": "https://www.everlane.com/products/womens-varsity-logo-tee-heather-grey",
+    "src": "/img/shop/shop7791071330390.jpg",
+    "source": "https://cdn.shopify.com/s/files/1/0623/7916/3734/files/80b52570_a82f.jpg?v=1776816011&width=900",
+    "style": "Casual",
+    "type": "Tee",
+    "occasions": "Casual Travel"
+  },
+  {
+    "id": "shop7791042461782",
+    "brand": "Everlane",
+    "name": "Vintage Fleece Logo Sweatpant",
+    "color": "Navy",
+    "category": "Bottoms",
+    "price": 98,
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "url": "https://www.everlane.com/products/mens-made-in-usa-logo-sweatpant-deep-navy",
+    "src": "/img/shop/shop7791042461782.jpg",
+    "source": "https://cdn.shopify.com/s/files/1/0623/7916/3734/files/M-BTM-OLF-ICON-PANT-NVY0.jpg?v=1796926664&width=900",
+    "style": "Casual",
+    "type": "Sweatpant",
+    "occasions": "Casual Travel"
+  },
+  {
+    "id": "shop10666860085429",
+    "brand": "American Giant",
+    "name": "Hemp Sleeveless Henley",
+    "color": "Pink",
+    "category": "Tops",
+    "price": 44,
+    "sizes": [
+      "S",
+      "M",
+      "L"
+    ],
+    "url": "https://www.american-giant.com/products/womens-hemp-sleeveless-henley",
+    "src": "/img/shop/shop10666860085429.jpg",
+    "source": "https://cdn.shopify.com/s/files/1/0081/3449/2257/files/W2-50A-72-HYB_71657fdb-12fd-4463-922e-c12d6850b139.jpg?v=1793855817&width=900",
+    "style": "Casual",
+    "type": "Henley",
+    "occasions": "Casual Travel"
+  },
+  {
+    "id": "shop10466109259862",
+    "brand": "Everlane",
+    "name": "Everyday Cotton Waffle Sweater",
+    "color": "Navy",
+    "category": "Knitwear",
+    "price": 118,
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "url": "https://www.everlane.com/products/m-swtr-cty-crew-ls-navy",
+    "src": "/img/shop/shop10466109259862.jpg",
+    "source": "https://cdn.shopify.com/s/files/1/0623/7916/3734/files/M-SWTR-CTY-CREW-LS-NAVY0.jpg?v=1797449278&width=900",
+    "style": "Casual",
+    "type": "Sweater",
+    "occasions": "Casual Travel"
+  },
+  {
+    "id": "shop7759504638029",
+    "brand": "Taylor Stitch",
+    "name": "Craftsman Shirt",
+    "color": "Brown",
+    "category": "Tops",
+    "price": 145,
+    "sizes": [
+      "XS - 36",
+      "S - 38",
+      "M - 40",
+      "L - 42",
+      "XL - 44",
+      "XXL - 46"
+    ],
+    "url": "https://www.taylorstitch.com/products/craftsman-shirt-in-soil-check-linen-2612",
+    "src": "/img/shop/shop7759504638029.jpg",
+    "source": "https://cdn.shopify.com/s/files/1/0070/1922/files/Q426_TheCraftsmanShirt-SoilCheckLinen_PDP_004.jpg?v=1795631106&width=900",
+    "style": "Classic",
+    "type": "Shirt",
+    "occasions": "Work Casual Travel"
+  },
+  {
+    "id": "shop10666859823285",
+    "brand": "American Giant",
+    "name": "Premium Slub Cap Sleeve V-Neck",
+    "color": "Blue",
+    "category": "Tops",
+    "price": 32,
+    "sizes": [
+      "S",
+      "L"
+    ],
+    "url": "https://www.american-giant.com/products/womens-premium-slub-cap-sleeve-v-neck",
+    "src": "/img/shop/shop10666859823285.jpg",
+    "source": "https://cdn.shopify.com/s/files/1/0081/3449/2257/files/W2-75A-14-CLNB_62e8d36c-3f62-4751-b051-f21d11e865de.jpg?v=1793855832&width=900",
+    "style": "Casual",
+    "type": "V-Neck",
+    "occasions": "Casual Travel"
+  },
+  {
+    "id": "shop7679181258829",
+    "brand": "Taylor Stitch",
+    "name": "Jackson Jacket",
+    "color": "Indigo",
+    "category": "Outerwear",
+    "price": 348,
+    "sizes": [
+      "XS - 36",
+      "S - 38",
+      "M - 40",
+      "L - 42",
+      "XL - 44",
+      "XXL - 46"
+    ],
+    "url": "https://www.taylorstitch.com/products/jackson-jacket-in-rinsed-nep-hemp-selvedge-2611",
+    "src": "/img/shop/shop7679181258829.jpg",
+    "source": "https://cdn.shopify.com/s/files/1/0070/1922/files/Q426_TheJacksonJacket-RinsedNepHempelvedge_PDP_001.jpg?v=1794509972&width=900",
+    "style": "Classic",
+    "type": "Jacket",
+    "occasions": "Work Casual Travel"
+  },
+  {
+    "id": "shop10666859757749",
+    "brand": "American Giant",
+    "name": "USA Crew",
+    "color": "Red",
+    "category": "Knitwear",
+    "price": 120,
+    "sizes": [
+      "S",
+      "L"
+    ],
+    "url": "https://www.american-giant.com/products/unisex-usa-crew",
+    "src": "/img/shop/shop10666859757749.jpg",
+    "source": "https://cdn.shopify.com/s/files/1/0081/3449/2257/files/M1-7Y-107-WEY3_aac39932-004b-47dc-9f4e-41a3c8cc13d8.jpg?v=1793855798&width=900",
+    "style": "Casual",
+    "type": "Crew",
+    "occasions": "Casual Travel"
+  },
+  {
+    "id": "shop7791042429014",
+    "brand": "Everlane",
+    "name": "Vintage Fleece Logo Sweatpant",
+    "color": "Taupe",
+    "category": "Bottoms",
+    "price": 98,
+    "sizes": [
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "url": "https://www.everlane.com/products/mens-made-in-usa-logo-sweatpant-deep-taupe",
+    "src": "/img/shop/shop7791042429014.jpg",
+    "source": "https://cdn.shopify.com/s/files/1/0623/7916/3734/files/M-BTM-OLF-ICON-PANT-CHOC0.jpg?v=1796926641&width=900",
+    "style": "Casual",
+    "type": "Sweatpant",
+    "occasions": "Casual Travel"
+  },
+  {
+    "id": "shop7759505883213",
+    "brand": "Taylor Stitch",
+    "name": "CPO Overshirt",
+    "color": "Grey",
+    "category": "Outerwear",
+    "price": 178,
+    "sizes": [
+      "XS - 36"
+    ],
+    "url": "https://www.taylorstitch.com/products/cpo-overshirt-in-ash-basketweave-wool-2612",
+    "src": "/img/shop/shop7759505883213.jpg",
+    "source": "https://cdn.shopify.com/s/files/1/0070/1922/files/Q426_The_CPO_Overshirt_in_Ash_Basketweave_Wool_PDP_004.jpg?v=1795464078&width=900",
+    "style": "Classic",
+    "type": "Overshirt",
+    "occasions": "Work Casual Travel"
+  },
+  {
+    "id": "shop7784910159958",
+    "brand": "Everlane",
+    "name": "Vintage Fleece Logo Full-Zip Hoodie",
+    "color": "Navy",
+    "category": "Outerwear",
+    "price": 98,
+    "sizes": [
+      "XXS",
+      "XS",
+      "S",
+      "M",
+      "L",
+      "XL",
+      "XXL"
+    ],
+    "url": "https://www.everlane.com/products/womens-made-in-usa-logo-full-zip-hoodie-deep-navy",
+    "src": "/img/shop/shop7784910159958.jpg",
+    "source": "https://cdn.shopify.com/s/files/1/0623/7916/3734/files/F-SWTS-OLF-ICON-FZ-NVY0.jpg?v=1796926328&width=900",
+    "style": "Casual",
+    "type": "Hoodie",
+    "occasions": "Casual Travel"
+  }
+]
