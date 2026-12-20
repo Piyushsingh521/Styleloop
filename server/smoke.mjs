@@ -1,0 +1,139 @@
+// Run against the running local site in a fresh, isolated Chrome context.
+import { chromium } from "playwright";
+import assert from "node:assert/strict";
+const browser = await chromium.launch({ channel: "chrome" });
+try {
+  const p = await browser.newPage();
+  const errors = [];
+  p.on("pageerror", (err) => errors.push(err.message));
+  p.setDefaultTimeout(12000);
+  const hit = (s) => p.getByText(s, { exact: true }).first().click();
+  const assertText = async (selector, text) =>
+    assert.ok((await p.locator(selector).innerText()).includes(text), text);
+  await p.route("**/api/studio", (r) => r.fulfill({ json: { live: false } }));
+  await p.route("**/api/tryon**", (r) => r.abort());
+  await p.goto("http://localhost:4000");
+  await hit("Open fitting room");
+  await assertText("dialog", "Photo try-on is currently unavailable");
+  assert.equal(await p.locator("dialog input[type=file]").count(), 0);
+  await p.click(".close");
+  await hit("Shop");
+  assert.equal(await p.locator(".shopGrid article").count(), 17);
+  await p.selectOption('[aria-label="Brand"]', "Everlane");
+  assert.equal(await p.locator(".shopGrid article").count(), 6);
+  await p.locator(".shopPic .love").first().click();
+  await p.locator(".shopPic button").first().click();
+  await p.waitForSelector('a[href^="https://www.everlane.com/products/"]');
+  await hit("Try on this piece");
+  await hit("Sample before & after");
+  await p.locator("input[type=range]").press("ArrowRight");
+  assert.equal(await p.locator("input[type=range]").inputValue(), "49");
+  await hit("Save to gallery");
+  await p.locator("dialog").getByText("Saved", { exact: true }).waitFor();
+  await p.click(".close");
+  await hit("Saved");
+  await p.waitForSelector(".tile");
+  assert.equal(await p.locator(".shopPic").count(), 1);
+  await p.reload();
+  await p.waitForSelector(".tile");
+  p.once("dialog", (d) => d.accept());
+  await p.click('[aria-label="Delete preview"]');
+  await p.waitForSelector(".tile", { state: "detached" });
+  await hit("Planner");
+  await p.setInputFiles("input[type=file]", {
+    name: "test.ics",
+    mimeType: "text/calendar",
+    buffer: Buffer.from(
+      "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nDTSTART:20301224T170000Z\r\nSUMMARY:Birthday Dinner\r\nEND:VEVENT\r\nEND:VCALENDAR",
+    ),
+  });
+  await hit("Birthday Dinner");
+  await assertText("#verdict", "Restyle");
+  await hit("Wear today");
+  await hit("I skipped a purchase");
+  await p.fill("[name=piece]", "Dress");
+  await p.fill("[name=amount]", "60");
+  await hit("Confirm savings");
+  await hit("Impact");
+  await assertText("main", "$60.00");
+  await hit("Saved");
+  await p.click("[aria-label=Like]");
+  await hit("Studio");
+  await hit("Interview");
+  await assertText("#verdict", "Rewear");
+  await hit("Wedding");
+  await assertText("#verdict", "Purchase");
+  await hit("Try on");
+  await assertText(".fit section:last-child", "Emerald Anarkali");
+  await p.click(".close");
+  await p.click(".avatar");
+  await p.locator("dialog input[type=number]").last().fill("90");
+  await hit("Save profile");
+  assert.equal(await p.locator(".look").count(), 1);
+  await hit("Wardrobe");
+  await hit("Add piece");
+  await p.setInputFiles("dialog input[type=file]", "public/img/4.png");
+  await p.waitForSelector(".drop img");
+  await hit("Save piece");
+  await p.locator(".edit").first().click();
+  await p
+    .locator("dialog input[type=text],dialog input:not([type])")
+    .first()
+    .fill("New knit");
+  await hit("Save piece");
+  await p.reload();
+  await assertText(".products", "New knit");
+  await p.locator(".edit").first().click();
+  p.once("dialog", (d) => d.accept());
+  await hit("Delete");
+  await p.setViewportSize({ width: 390, height: 844 });
+  for (const t of [
+    "Studio",
+    "Shop",
+    "Wardrobe",
+    "Planner",
+    "Impact",
+    "Saved",
+  ]) {
+    await p.locator("nav").getByText(t).click();
+    assert.ok(
+      await p.evaluate(() => document.body.scrollWidth <= innerWidth),
+      t + " overflow",
+    );
+  }
+  await p.route("**/api/studio", (r) => r.fulfill({ json: { live: true } }));
+  await p.route("**/api/tryon/compare", (r) =>
+    r.fulfill({
+      json: {
+        left: { resultUrl: "/img/4.png" },
+        right: { resultUrl: "/img/3.png" },
+      },
+    }),
+  );
+  await p.reload();
+  await p.waitForSelector("footer");
+  await hit("Studio");
+  await p.getByText("Try on now", { exact: true }).waitFor();
+  await hit("Try on now");
+  await p.locator("dialog select").last().selectOption("4");
+  await p.setInputFiles("dialog input[type=file]", "public/img/4.png");
+  await p.check("dialog input[type=checkbox]");
+  await hit("Try on 2 pieces");
+  await p.waitForSelector('.splitResults img[alt="AI try-on"]');
+  assert.equal(await p.locator(".splitResults img").count(), 2);
+  await hit("Look 1");
+  await p.waitForSelector(".reveal img.original");
+  await hit("Save to gallery");
+  await p.locator(".resultTools").getByText("Saved", { exact: true }).waitFor();
+  await p.click(".close");
+  await hit("Saved");
+  await p.waitForSelector(".tile");
+  await p.click(".tile");
+  await p.waitForSelector("dialog a[download]");
+  assert.deepEqual(errors, []);
+  console.log(
+    "Studio, planner, impact, profile, saved, wardrobe, mobile widths and mock comparison passed.",
+  );
+} finally {
+  await browser.close();
+}
