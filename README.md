@@ -1,63 +1,167 @@
 # StyleLoop AI
 
-HackTheFashion Global ’26 · Styling & Wardrobe
+**HackTheFashion Global ’26 · Styling & Wardrobe**
 
-Start with an occasion and the clothes you own. Studio suggests a rewear, a different combination or a missing piece. Open a garment to compare it in the fitting room, rate a saved look or log what you wore.
+StyleLoop helps shoppers decide whether to wear something they own, put together a different outfit, or buy a missing piece. Tell Studio where you’re going, see up to three outfit ideas, then use the Clothsy AI fitting room to compare garments on your own photo.
 
-## Local setup
+[Quick start](#quick-start) · [Sample walkthrough](#sample-walkthrough) · [Live try-on](#live-try-on-with-clothsy-ai) · [Developer guide](#developer-guide) · [Troubleshooting](#troubleshooting)
 
-Use Node 22.12+ or Node 24. Run from the project root.
+![StyleLoop Studio with the virtual fitting room, occasion prompt and sample wardrobe](docs/images/studio.jpg)
+
+## Quick start
+
+Use **Node.js 24**, npm and Git. Run these commands in a terminal. If you already have the repository, skip the first two lines and start in its root directory.
 
 ```sh
+git clone https://github.com/Piyushsingh521/Styleloop.git
+cd Styleloop
 npm --prefix client ci
-npm --prefix client run build
 npm --prefix server ci
+npm --prefix client run build
 npm --prefix server start
 ```
 
-Open [StyleLoop](http://localhost:4000). Express serves the React production build, images, fonts and API. Rebuild the client after editing it. Alternatively run `npm --prefix client run dev` alongside Express for Vite hot reload. Use port 4000 for Google sign-in.
+Open [StyleLoop on localhost](http://localhost:4000). Express serves the built client, product images, fonts and API on the same port.
 
-## Demo
+**No API keys are required for the sample walkthrough.** You can plan outfits, browse products, compare garment photos and use the sample slider. The personal photo picker appears when the server verifies a Clothsy key with available credits.
 
-1. Open the profile icon and enter preferred colors, styles, sizes, comfort notes, common occasions and a USD price range.
-2. Wardrobe starts with ten samples. Remove the samples for a personal closet or keep them for the demo. Upload JPEG or PNG garment photos up to 4 MB and review the suggested tags. Use the pencil to edit or delete. The rail is a fixed sample collection.
-3. In Studio, select Interview for Rewear, Dinner party for Restyle and Wedding for Purchase. Set the maximum to $90 to see the less expensive wedding example. Traditional wedding looks remain styling examples with estimated pricing and similar-item searches. Shop products link to their individual retailer pages.
-4. Select any garment in an outfit to compare it with a second garment. The AI styling example is static. With Clothsy configured, select your own full-length adult photo and confirm consent. Comparison makes one job per uncached garment. Fit, color and drape can vary.
-5. Save and rate an outfit or select Wear today. The same look counts once per local day. Wear counts and feedback affect ranking. Impact only includes savings the user explicitly confirms.
-6. Planner supports sample events, manual entry, future .ics events and optional Google Calendar. Imported ICS files use the listed start times without expanding recurrence rules. Routine reminders begin 24 hours before the event, weddings and wardrobe gaps 14 days before. In-app reminders and opt-in browser alerts run while the app is open.
+## Sample walkthrough
 
-## Optional connections
+Keep the ten starter garments and default budget for these examples. In **Studio**, choose an occasion or enter a request such as “Do I need a new blazer for my interview?”
 
-Copy server/.env.example to server/.env if absent, fill in the desired credentials and restart Express. Secret values remain server-side.
+| Select | Expected decision | What to try |
+| --- | --- | --- |
+| Interview | **Rewear** | See how the navy blazer, white tee and pleated trousers meet the dress code. |
+| Dinner party | **Restyle** | Compare new combinations, bookmark one, then rate it in Saved. |
+| Wedding | **Purchase** | The starter closet lacks festive clothing. Set the maximum budget to $90 in Style profile to narrow the examples. |
 
-- CLOTHSY_API_KEY enables personal try-ons. The app uses [image uploads](https://clothsyai.fabricvton.com/docs/api/endpoints/upload-image), [idempotent creation](https://clothsyai.fabricvton.com/docs/api/endpoints/create-try-on) and [status polling](https://clothsyai.fabricvton.com/docs/api/endpoints/get-try-on). One portrait upload is shared between jobs. Memory-only try-on inputs and one-hour in-tab result caching avoid public local portrait files. Anyone with a provider result URL can view it for 24 hours. Only consenting adults may use their own solo photos. Ensure rights to all images.
-- GEMINI_API_KEY enables [Gemini image analysis](https://ai.google.dev/gemini-api/docs/image-understanding) for garment uploads and sends styling requests, profile and closet metadata for occasion and outfit ranking. Override GEMINI_MODEL if needed. Without a key, file name hints and editable tags support local rules.
-- Enable Google Calendar API and configure a [web OAuth client](https://developers.google.com/identity/protocols/oauth2/web-server). Register http://localhost:4000/api/studio/callback exactly, then set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and GOOGLE_REDIRECT_URI. Sign in from Planner to fetch up to 100 [upcoming primary calendar events](https://developers.google.com/workspace/calendar/api/v3/reference/events/list) with calendar.readonly. Sync runs every 15 minutes while open. Tokens stay in server memory for up to a day. Disconnect clears that session and local Google events. Revoke the OAuth grant separately in Google account settings if needed.
+![Interview recommendation with three outfits assembled from the sample wardrobe](docs/images/rewear.jpg)
 
-## Implementation and tests
+Select **Wear today** to log an outfit and update garment wear counts. The same look counts once per local day. If you decide against a purchase, choose **I skipped a purchase** and enter your estimate. **Impact** uses only the savings you confirm.
 
-The original repository contained an Express prototype. This version adds a React, Vite and Tailwind client, an IndexedDB personal wardrobe and planner, feedback-aware decisions, impact logging, a Google session proxy, optional Gemini assistance, and an updated Clothsy flow. Data stays in the current browser except for the enabled provider requests above. The existing legacy shared-state routes remain for development. Add authentication, tenant isolation, rate controls and protection for legacy routes before public deployment.
+### Explore the fitting room
+
+<img align="right" src="docs/images/comparison.jpg" width="210" alt="Mobile sample slider comparing an ivory tee and a burgundy blazer">
+
+1. Open **Before & after** in Studio to explore the labeled AI sample without uploading a portrait.
+2. Drag the divider, swipe, or focus the slider and use the arrow keys.
+3. Choose **Save to gallery** to keep the result in **Saved**, or **Download** for a separate file.
+4. For a personal preview, open a garment in **Shop** or **Wardrobe** and choose **Try on**. With live try-on enabled, upload your photo, confirm consent and submit.
+5. For two garments, select **Compare with**. Each preview shows one garment on the same person. Select either result to compare it with the original.
+
+AI previews illustrate appearance. Size, color and drape can differ from the actual garment. Check the retailer’s measurements before you order.
+
+<br clear="right">
+
+### Make it your own
+
+| Area | What you can do |
+| --- | --- |
+| **Style profile** | Set preferred styles, colors, usual occasions, sizes, comfort notes and a per-piece USD budget. |
+| **Wardrobe** | Replace the samples with your own garment photos. Review suggested tags, search by color or occasion, favorite pieces and sort by least worn. The hanging rail remains a sample collection. |
+| **Shop** | Filter 17 listings by category, brand, size or budget. Open a product to see a suggested pairing, add it to your wishlist or visit the retailer. |
+| **Planner** | Add an event, load sample events, import an `.ics` file or connect Google Calendar. Select an event to get a dress code and outfit ideas. |
+| **Saved** | Revisit your try-on gallery, wishlist, favorite garments and bookmarked outfits. Rating a saved outfit affects future rankings. |
+| **Impact** | Review wear history, reworn and restyled looks, purchases avoided and estimated savings. |
+
+**Catalog limits.** [Product data](client/products.json) is a snapshot from [American Giant](https://www.american-giant.com/), [Everlane](https://www.everlane.com/) and [Taylor Stitch](https://www.taylorstitch.com/). Confirm prices, sizes and stock on the retailer’s page, where checkout takes place. Traditional wedding recommendations are illustrative examples with estimated prices and **Shop similar** search links.
+
+**Planner limits.** Browser reminders run while StyleLoop is open. Routine events enter the reminder window 24 hours ahead. Weddings and wardrobe gaps enter it 14 days ahead. Calendar file imports use future event start times and do not expand recurrence rules.
+
+## Live try-on with Clothsy AI
+
+The person operating the server provides the key. Shoppers never enter it.
+
+1. [Sign in to Clothsy](https://app.clothsyai.fabricvton.com/login), open **Developer API**, and select **Create API key**.
+2. Configure the key using one of the methods below. Keep it out of client code, screenshots, commits and chat.
+3. Run the account check, then refresh StyleLoop. Look for **Try on now**.
+
+**Windows** — Run the masked setup utility from the repository root. It verifies the key before saving it to the Git-ignored `server/.env`.
 
 ```sh
-npm --prefix client test
-npm --prefix server test
-# With the server running on port 4000 and Chrome installed
-npm --prefix server run smoke
+npm --prefix server run clothsy:setup
 ```
 
-Provider tests use stand-ins. No live generation or Google login is required for these tests. Sample sources include [Fake Store API](https://fakestoreapi.com/products), original AI-generated fashion art, Lucide, DM Sans and Instrument Serif.
+**Manual setup** — Copy [server/.env.example](server/.env.example) to `server/.env` only if that file does not exist. Set `CLOTHSY_API_KEY` in the file or the server environment. A process-level key takes precedence. The running local server watches the file for key changes. Restart Express after changing process variables or other settings.
 
+```sh
+npm --prefix server run clothsy:check
+```
 
-## Shop and saved previews
+The [account check](https://clothsyai.fabricvton.com/docs/api/endpoints/account) reports the available credits without generating an image. Budget one credit per new preview or two for a new comparison. Matching results can be reused for up to one hour in the same tab. If a request times out, check the account before retrying.
 
-Shop contains a curated snapshot of 17 listings from [American Giant](https://www.american-giant.com/), [Everlane](https://www.everlane.com/) and [Taylor Stitch](https://www.taylorstitch.com/). Each record in client/products.json contains the original product URL, image source, listed USD price and sizes from the public storefront. Product photographs belong to the retailers. Verify reuse permissions and refresh the snapshot before public distribution. No inventory reservation or payment takes place in StyleLoop.
+**Key rotation** — Create a replacement, configure it, verify it, then revoke the previous key in Clothsy. Replacing the local value alone leaves the previous provider key active.
 
-Use Shop to filter by category, brand, size or profile budget. Open a product to see a suggested pairing and visit the retailer. Heart a product to add it to the wishlist in Saved.
+### Photo handling and consent
 
-Open Before & after in Studio to try the slider on an explicitly labeled AI sample. With a connected Clothsy account, select a result to compare it with the original. The range supports touch, pointer and arrow keys. Use Save to gallery to store a copy of only the result in IndexedDB, or Download to keep a file. The gallery belongs to the current browser profile. Anyone who can access that profile can view saved results. Deleting an entry removes the local gallery copy, not files downloaded separately or temporary provider links.
+- Use your own solo photo only if you are 18 or older and consent to processing. Use images you have permission to share. Consent is self-attested.
+- Choose a clear, front-facing, full-length photo. Portraits and garments must be JPEG or PNG, up to 4 MB each.
+- The try-on routes process uploads in memory and send them to Clothsy. One portrait upload is shared across both jobs in a comparison. Anyone with the provider result link can view it during its 24-hour lifetime.
+- **Save to gallery** stores the generated result in the current browser’s IndexedDB. The original portrait is excluded from the gallery. Anyone using that browser profile can see saved images.
+- Deleting a gallery entry removes that local copy. Separate downloads and temporary provider links remain. Clearing site data removes local wardrobe, profile, planner and gallery data.
 
-## Local Clothsy key setup on Windows
+## Optional integrations
 
-Use `npm --prefix server run clothsy:setup` to enter or replace a key in the masked desktop window. Sign in to [Clothsy](https://app.clothsyai.fabricvton.com/login) and create the key in Developer API. The helper checks the [account balance](https://clothsyai.fabricvton.com/docs/api/endpoints/account) before saving to the ignored server/.env file. Run `npm --prefix server run clothsy:check` to check the account without creating an image. Neither command prints the key. A process-level CLOTHSY_API_KEY overrides the file. When using the file, refresh the browser after setup.
+Configure these in `server/.env` and restart Express. Each integration works independently.
 
-The customer experience checks credit availability without exposing the balance. A single new preview uses one credit and two new previews use two. The server checks availability before uploading photos. Use the protected local environment for testing. Configure authentication and per-customer usage limits before opening this server to the public.
+| Service | Settings | Behavior |
+| --- | --- | --- |
+| [Gemini](https://ai.google.dev/gemini-api/docs/image-understanding) | `GEMINI_API_KEY`, optional `GEMINI_MODEL` | Sends garment photos for tagging and styling requests with profile and wardrobe metadata for suggestions. Without Gemini, editable filename hints and local ranking rules remain available. |
+| [Google Calendar](https://developers.google.com/identity/protocols/oauth2/web-server) | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Enables read-only sync from the primary calendar. Manual events, sample events and file imports work without Google. |
+
+For Google, enable Calendar API, create a web OAuth client and register `http://localhost:4000/api/studio/callback` exactly. Open Planner at [localhost:4000](http://localhost:4000/#planner) and select **Connect Google**. StyleLoop reads up to 100 upcoming events and syncs every 15 minutes while open. OAuth sessions stay in server memory for up to a day. Disconnect clears the session and local Google events. Revoke the grant separately in Google account settings if needed.
+
+## Developer guide
+
+The [original Express prototype](https://github.com/Yasxh01/StyleLoop) provided the backend foundation. The hackathon upgrade adds the customer-facing React app, wardrobe decisions, shopping and fitting room, planner integrations, saved previews, feedback and impact tracking.
+
+| Code | Responsibility |
+| --- | --- |
+| [Client entry](client/main.jsx) · [Styles](client/style.css) | React, Vite and Tailwind CSS interface with browser-local state. |
+| [Decision engine](client/engine.js) | Matches occasions, builds complete outfits and ranks them by preferences, favorites, wear history and feedback. Applies budget filters when no complete look matches. |
+| [Fitting room](client/forms.jsx) · [Commerce](client/commerce.jsx) | Photo selection, comparison, product details, wishlist and IndexedDB gallery. |
+| [Planner](client/calendar.jsx) · [Studio API](server/src/routes/studio.js) | Calendar import, reminders, OAuth, provider availability and optional Gemini suggestions. |
+| [Try-on routes](server/src/routes/tryon.routes.js) · [Clothsy service](server/src/services/clothsy.service.js) | Express and Multer upload handling, credit checks, provider calls and polling. |
+
+### Try-on API
+
+| Endpoint | Purpose |
+| --- | --- |
+| `GET /api/studio` | Reports feature availability, including `live` and `compare`, without exposing credentials or the credit balance. |
+| `POST /api/tryon` | Accepts one portrait and one garment. Returns a result URL, task ID, garment name and optional inline image data. |
+| `POST /api/tryon/compare` | Accepts one portrait and two garments. Returns separate `left` and `right` results. |
+
+Send multipart form data with `personImage`, one or two `garmentImage` fields, optional `title0` and `title1`, and `consentConfirmed=true` only after explicit consent. The server [uploads images](https://clothsyai.fabricvton.com/docs/api/endpoints/upload-image), [creates each try-on](https://clothsyai.fabricvton.com/docs/api/endpoints/create-try-on) with an idempotency key and [polls for the result](https://clothsyai.fabricvton.com/docs/api/endpoints/get-try-on) every 2.5 seconds.
+
+### Development and tests
+
+For hot reload, run these in separate terminals. Vite proxies the API, fonts and images to Express on port 4000. Use the Express URL for Google sign-in. Browser data is separate for each origin.
+
+```sh
+npm --prefix server run dev
+npm --prefix client run dev
+```
+
+| Command | Coverage |
+| --- | --- |
+| `npm --prefix client test` | Decisions, budget constraints and feedback ranking. |
+| `npm --prefix server test` | Consent rejection, upload reuse, single previews and comparisons against a local Clothsy stand-in. |
+| `npm --prefix server run smoke` | Chrome journeys across Studio, Shop, Planner, Wardrobe, Saved and Impact, including mobile layouts and simulated try-ons. Requires Chrome and the built site running on port 4000. |
+
+Rebuild with `npm --prefix client run build` after client edits before testing the Express-served site. The automated tests do not require a paid generation or a Google login.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| The homepage is missing or shows old UI | Build the client, start Express and open port 4000. |
+| The fitting room only shows samples | Run the key check, confirm the balance and refresh after the server’s 30-second credit cache expires. |
+| One preview works but comparison is unavailable | Two new previews require two available credits. |
+| Google reports a redirect mismatch | Match the scheme, hostname, port and callback path in both the OAuth client and `GOOGLE_REDIRECT_URI`. |
+| Saved items appear missing | Use the same browser profile and origin. Vite and Express use different ports. |
+
+## Before public deployment
+
+This repository is a local prototype. Add authentication, per-customer spending limits and rate controls before exposing paid endpoints. Protect or disable the original shared-state and public upload routes. Review image permissions, provider retention and privacy disclosures before accepting customer photos.
+
+Retailer photographs belong to their respective owners. Additional sample assets include [Fake Store API](https://fakestoreapi.com/products) garments and original AI-generated fashion imagery. The interface uses Lucide icons, DM Sans and Instrument Serif.
