@@ -1,0 +1,918 @@
+import React, { useState, useEffect, useRef } from "react";
+import { createRoot } from "react-dom/client";
+import { get, set } from "idb-keyval";
+import {
+  ShoppingBag,
+  Sparkles,
+  CalendarDays,
+  Heart,
+  Shirt,
+  ChartNoAxesCombined,
+  ArrowRight,
+  ArrowUpRight,
+  Plus,
+  UserRound,
+  Bell,
+  Pencil,
+  ThumbsUp,
+  ThumbsDown,
+  Check,
+  Bookmark,
+  Leaf,
+  History,
+  ScanLine,
+  ChevronRight,
+  BriefcaseBusiness,
+  Plane,
+  Wine,
+  Flower2,
+  Infinity as Loop,
+} from "lucide-react";
+import {
+  seed,
+  example,
+  events,
+  catalog,
+  key,
+  guess,
+  decide,
+  dress,
+  eventText,
+} from "./engine";
+import { Modal, Editor, Fit, Profile, request } from "./forms";
+import { Agenda, Planner, upcoming } from "./calendar";
+import {
+  Shop,
+  Product,
+  Gallery,
+  SavedPreview,
+  Comparison,
+  sample,
+} from "./commerce";
+import "./style.css";
+import "./commerce.css";
+
+const nav = ["Studio", "Shop", "Wardrobe", "Planner", "Saved", "Impact"];
+const icons = [
+  Sparkles,
+  ShoppingBag,
+  Shirt,
+  CalendarDays,
+  Heart,
+  ChartNoAxesCombined,
+];
+const read = (k) => JSON.parse(localStorage.getItem(k) || "[]");
+async function initial() {
+  const data = await get("styleloop-v2");
+  if (data) return data;
+  const items = [
+    ...read("pieces").map((x) => ({ ...guess(x.name), ...x })),
+    ...seed.filter((x) => !x.price),
+  ].map((x) => ({ ...x, favorite: read("likes").includes(x.id) }));
+  return { items, events: events(), looks: [], profile: example, logs: [] };
+}
+function advice(arr, p, i, profile) {
+  if (!i && p.tip) return p.tip;
+  const layer = arr.find((x) => x.category === "Outerwear");
+  if (layer && i)
+    return (
+      "Wear the " +
+      layer.name +
+      " open to show the neckline of the " +
+      arr[1].name +
+      "."
+    );
+  if (i && profile.Comfort)
+    return "Keep your comfort preference in mind — " + profile.Comfort + ".";
+  if (i && arr.some((x) => x.category === "Bottoms"))
+    return (
+      "Tuck in the front of the " +
+      arr[0].name +
+      " to frame the waistband and keep the silhouette relaxed."
+    );
+  return tips[p.kind];
+}
+const page = () =>
+  nav.find((n) => n.toLowerCase() === location.hash.slice(1)) || "Studio";
+const tips = {
+  Work: "Keep the neckline simple and finish with polished flats.",
+  Party:
+    "Add one metallic accent and roll the sleeves for a softer silhouette.",
+  Casual: "Try a loose front tuck to define the waist.",
+  Travel: "Choose easy layers and slip-on shoes for the journey.",
+  Wedding: "Let the embroidery stand out with understated earrings.",
+};
+function App({ data }) {
+  const [s, update] = useState(data),
+    [tab, change] = useState(page),
+    [modal, open] = useState(null),
+    [cfg, config] = useState({}),
+    [locked, lock] = useState(false),
+    [toast, tell] = useState(""),
+    [text, type] = useState(""),
+    [answer, result] = useState(null),
+    [thinking, wait] = useState(false),
+    [category, filter] = useState("All"),
+    [query, search] = useState(""),
+    [now, tick] = useState(Date.now()),
+    [starred, stars] = useState(false),
+    [sort, order] = useState("Newest");
+  const latest = useRef(s),
+    timer = useRef(),
+    analysis = useRef(0);
+  const rows = upcoming(s, now),
+    due = rows.filter((e) => e.due);
+  const { items, profile, logs, looks } = s;
+  const sampleIds = seed.map((x) => x.id);
+  const hasSamples = items.some((x) => sampleIds.includes(x.id));
+  function switchSamples() {
+    if (hasSamples) {
+      if (
+        !confirm(
+          "Remove sample garments and looks containing them? Personal uploads and impact history stay.",
+        )
+      )
+        return;
+      commit({
+        ...s,
+        items: items.filter((x) => !sampleIds.includes(x.id)),
+        looks: looks.filter((l) => !l.ids.some((id) => sampleIds.includes(id))),
+      });
+    } else commit({ ...s, items: [...items, ...seed.filter((x) => !x.price)] });
+  }
+  const all = [...items, ...catalog];
+  function notify(t) {
+    tell(t);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => tell(""), 4000);
+  }
+  function commit(next) {
+    latest.current = next;
+    update(next);
+    set("styleloop-v2", next).catch(() =>
+      notify("Storage full. Changes could not be saved."),
+    );
+  }
+  function close() {
+    if (!locked) open(null);
+  }
+  function go(t) {
+    location.hash = t.toLowerCase();
+    change(t);
+    open(null);
+    window.scrollTo(0, 0);
+    search("");
+    filter("All");
+    stars(false);
+  }
+  function fit(x) {
+    if (x) open({ first: x });
+    else notify("Add a piece to your wardrobe first.");
+  }
+  async function sync() {
+    try {
+      const list = await request("/events"),
+        cur = latest.current;
+      commit({
+        ...cur,
+        events: [...cur.events.filter((e) => e.source !== "Google"), ...list],
+      });
+    } catch {
+      config((v) => ({ ...v, connected: false }));
+      notify("Reconnect Google in Planner.");
+    }
+  }
+  useEffect(() => {
+    const onHash = () => {
+      change(page());
+      window.scrollTo(0, 0);
+    };
+    window.addEventListener("hashchange", onHash);
+    request("")
+      .then((v) => {
+        config(v);
+        if (v.connected) sync();
+      })
+      .catch(() => notify("You can still explore your wardrobe offline."));
+    if (location.search.includes("calendar=error"))
+      notify("Calendar connection failed. Try reconnecting.");
+    const t = setInterval(() => tick(Date.now()), 30000);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("hashchange", onHash);
+    };
+  }, []);
+  useEffect(() => {
+    if (cfg.connected) {
+      const t = setInterval(sync, 900000);
+      return () => clearInterval(t);
+    }
+  }, [cfg.connected]);
+  useEffect(() => {
+    if (!s.alerts || window.Notification?.permission !== "granted") return;
+    for (const e of due) {
+      const k = "notice" + e.id + e.at;
+      if (localStorage.getItem(k)) continue;
+      try {
+        const n = new Notification(
+          e.title + " · " + new Date(e.at).toLocaleString(),
+          {
+            body:
+              e.plan.action +
+              " · " +
+              (e.plan.options[0]?.map((x) => x.name).join(" + ") ||
+                dress[e.plan.kind]),
+          },
+        );
+        n.onclick = () => {
+          window.focus();
+          go("Planner");
+        };
+        localStorage.setItem(k, "sent");
+      } catch {}
+    }
+  }, [s, now]);
+  async function run(prompt) {
+    if (!prompt.trim())
+      return notify("Describe an occasion or choose a suggestion.");
+    const seq = ++analysis.current;
+    type(prompt);
+    go("Studio");
+    wait(true);
+    result(null);
+    let ai = {};
+    if (cfg.ai)
+      try {
+        ai = await request("/suggest", {
+          context: { prompt, profile, items: items.map(({ src, ...x }) => x) },
+        });
+      } catch {
+        notify("Here are ideas based on your wardrobe.");
+      }
+    if (seq !== analysis.current) return;
+    result({ prompt, ai });
+    wait(false);
+    setTimeout(
+      () =>
+        document
+          .getElementById("verdict")
+          ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      100,
+    );
+  }
+  const plan = answer && decide(answer.prompt, s, answer.ai);
+  function favorite(x) {
+    commit({
+      ...s,
+      items: items.map((y) =>
+        y.id === x.id ? { ...y, favorite: !y.favorite } : y,
+      ),
+    });
+  }
+  function record(arr, p, mode) {
+    const id = key(arr),
+      old = looks.find((l) => l.id === id);
+    const saved = old || {
+      id,
+      ids: arr.map((x) => x.id),
+      kind: p.kind,
+      action: p.action,
+      text: p.text,
+    };
+    if (mode === "save") {
+      commit({
+        ...s,
+        looks: old ? looks.filter((l) => l !== old) : [saved, ...looks],
+      });
+      return notify(old ? "Removed from saved" : "Look saved");
+    }
+    if (mode === "wear") {
+      const now = new Date().toDateString();
+      if (logs.some((l) => l.id === id && l.date === now && l.type === "wear"))
+        return notify("Already logged for today.");
+      commit({
+        ...s,
+        items: items.map((x) =>
+          saved.ids.includes(x.id) ? { ...x, wears: (x.wears || 0) + 1 } : x,
+        ),
+        looks: old ? looks : [saved, ...looks],
+        logs: [
+          {
+            id,
+            type: "wear",
+            date: now,
+            action: p.action,
+            names: arr.map((x) => x.name).join(" + "),
+          },
+          ...logs,
+        ],
+      });
+      notify("Worn today · Impact updated");
+    } else
+      commit({
+        ...s,
+        looks: looks.map((l) =>
+          l.id === id ? { ...l, vote: l.vote === mode ? 0 : mode } : l,
+        ),
+      });
+  }
+  function outfit(arr, p, i) {
+    const id = key(arr),
+      old = looks.find((l) => l.id === id),
+      shop = arr.find((x) => x.price);
+    return (
+      <article className="look box" key={id}>
+        <div className="between">
+          <small>
+            {p.kind} · Look {i + 1}
+          </small>
+          <button aria-label="Save look" onClick={() => record(arr, p, "save")}>
+            <Bookmark fill={old ? "currentColor" : "none"} />
+          </button>
+        </div>
+        <div className="combo">
+          {arr.map((x) => (
+            <button key={x.id} onClick={() => fit(x)}>
+              <img src={x.src} alt={x.name} />
+            </button>
+          ))}
+        </div>
+        <b>{arr.map((x) => x.name).join(" + ")}</b>
+        <p>
+          {shop
+            ? (shop.url ? "$" : "Estimated $") +
+              shop.price +
+              " · " +
+              (arr.length > 1
+                ? "Pairs with your " + arr[1].name
+                : "Standalone look")
+            : advice(arr, p, i, profile)}
+        </p>
+        <div className="actions">
+          <button className="primary" onClick={() => fit(arr[0])}>
+            <ScanLine />
+            Try on
+          </button>
+          {shop ? (
+            <a
+              className="pill"
+              target="_blank"
+              rel="noreferrer"
+              href={
+                shop.url ||
+                "https://www.amazon.com/s?k=" +
+                  encodeURIComponent(shop.name) +
+                  "&rh=p_36%3A" +
+                  profile.Min * 100 +
+                  "-" +
+                  profile.Max * 100
+              }
+            >
+              {shop.url ? "Shop piece" : "Shop similar"} <ArrowUpRight />
+            </a>
+          ) : (
+            <button className="pill" onClick={() => record(arr, p, "wear")}>
+              <Check />
+              Wear today
+            </button>
+          )}
+        </div>
+        {old && (
+          <div className="actions mt-4">
+            <p>More like this?</p>
+            {[1, -1].map((n, j) => {
+              const I = j ? ThumbsDown : ThumbsUp;
+              return (
+                <button
+                  key={n}
+                  className={"round " + (old.vote === n ? "on" : "")}
+                  aria-label={j ? "Dislike" : "Like"}
+                  onClick={() => record(arr, p, n)}
+                >
+                  <I />
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </article>
+    );
+  }
+  const shown = items.filter(
+    (x) =>
+      ((tab !== "Saved" && !starred) || x.favorite) &&
+      (category === "All" || x.category === category) &&
+      [x.name, x.color, x.occasions, x.type, x.category, x.pattern, x.style]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.toLowerCase()),
+  );
+  if (sort === "Least worn")
+    shown.sort((a, b) => (a.wears || 0) - (b.wears || 0));
+  if (sort === "Name") shown.sort((a, b) => a.name.localeCompare(b.name));
+  function grid(list) {
+    return (
+      <div className="products">
+        {list.map((x) => (
+          <article key={x.id}>
+            <div className="photo">
+              <button aria-label={"Try " + x.name} onClick={() => fit(x)}>
+                <img src={x.src} alt={x.name} />
+              </button>
+              <button
+                className="round love"
+                aria-label="Favorite piece"
+                onClick={() => favorite(x)}
+              >
+                <Heart fill={x.favorite ? "currentColor" : "none"} />
+              </button>
+              <button
+                className="round edit"
+                aria-label="Edit piece"
+                onClick={() => open({ item: x })}
+              >
+                <Pencil />
+              </button>
+            </div>
+            <b>{x.name}</b>
+            <p>
+              {x.category} · {x.wears || 0} wears
+            </p>
+          </article>
+        ))}
+        {!list.length && <p>No matching pieces.</p>}
+      </div>
+    );
+  }
+  const profileBtn = (
+    <button className="pill" onClick={() => open("profile")}>
+      <UserRound />
+      Style profile
+    </button>
+  );
+  const add = (
+    <button className="primary" onClick={() => open({ item: null })}>
+      <Plus />
+      Add piece
+    </button>
+  );
+  const room = (
+    <button
+      className="pill"
+      aria-label="Fitting room"
+      onClick={() => fit(items[0] || catalog[0])}
+    >
+      <ScanLine />
+      Fitting room
+    </button>
+  );
+  return (
+    <>
+      <header>
+        <div className="wrap between">
+          <button className="logo" onClick={() => go("Studio")}>
+            <Loop />
+            StyleLoop
+          </button>
+          <nav>
+            {nav.map((t, i) => {
+              const Icon = icons[i];
+              return (
+                <button
+                  key={t}
+                  className={t === tab ? "active" : ""}
+                  onClick={() => go(t)}
+                >
+                  <Icon />
+                  {t}
+                </button>
+              );
+            })}
+          </nav>
+          <div className="actions">
+            {room}
+            <button
+              className="bell round"
+              aria-label="Reminders"
+              onClick={() => open("alerts")}
+            >
+              <Bell />
+              {due.length > 0 && <i />}
+            </button>
+            <button
+              className="avatar round"
+              aria-label="Style profile"
+              onClick={() => open("profile")}
+            >
+              {profile.Name?.[0]?.toUpperCase() || <UserRound />}
+            </button>
+          </div>
+        </div>
+      </header>
+      <main className="wrap" key={tab}>
+        {tab === "Studio" && (
+          <>
+            <section className="hero">
+              <div className="copy">
+                <small>
+                  <ScanLine />
+                  Virtual fitting room · Powered by Clothsy AI
+                </small>
+                <h1>
+                  See it <em>on you.</em>
+                </h1>
+                <p>
+                  {cfg.live
+                    ? "Choose a piece, try it on your photo, and compare two looks before you buy."
+                    : "Compare two pieces side by side and see what works with your wardrobe before you buy."}
+                </p>
+                <div className="actions heroActions">
+                  <button
+                    className="primary"
+                    onClick={() =>
+                      fit(
+                        items.find((x) => x.id === "18") ||
+                          items[0] ||
+                          catalog[0],
+                      )
+                    }
+                  >
+                    <ScanLine />
+                    {cfg.live ? "Try on now" : "Open fitting room"}
+                    <ArrowRight />
+                  </button>
+                  <button className="pill" onClick={() => go("Shop")}>
+                    <ShoppingBag />
+                    Shop pieces
+                  </button>
+                </div>
+              </div>
+              <button
+                className="modelLink"
+                onClick={() =>
+                  fit(
+                    items.find((x) => x.id === "18") ||
+                      catalog.find((x) => x.id === "buy18"),
+                  )
+                }
+              >
+                <span>
+                  <ScanLine />
+                  View the tee
+                  <ArrowUpRight />
+                </span>
+              </button>
+            </section>
+
+            <section className="stylist">
+              <div>
+                <h2>What should I wear?</h2>
+                <p>Find an outfit in your wardrobe.</p>
+              </div>
+              <div className="ask">
+                {" "}
+                <form
+                  className="prompt"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    run(text);
+                  }}
+                >
+                  <input
+                    aria-label="Styling request"
+                    value={text}
+                    maxLength={400}
+                    onChange={(e) => type(e.target.value)}
+                    placeholder="I have a client meeting tomorrow…"
+                  />
+                  <button className="primary" disabled={thinking}>
+                    {thinking ? "Styling…" : "Style me"}
+                    <ArrowRight />
+                  </button>
+                </form>
+                <div className="actions prompts">
+                  {[
+                    ["Interview", BriefcaseBusiness],
+                    ["Dinner party", Wine],
+                    ["Wedding", Flower2],
+                    ["Travel", Plane],
+                  ].map(([t, I]) => (
+                    <button key={t} onClick={() => run(t)}>
+                      <I />
+                      {t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </section>
+            {plan && (
+              <section id="verdict" className="blockarea">
+                <div className="between">
+                  <div>
+                    <small>
+                      {plan.kind} · {dress[plan.kind]}
+                    </small>
+                    <h2>{plan.action}</h2>
+                  </div>
+                  {profileBtn}
+                </div>
+                <p>{plan.reason}</p>
+                {plan.action === "Purchase" && (
+                  <p>
+                    Check availability with the retailer. “Shop similar”
+                    indicates a styling example with an estimated price.
+                  </p>
+                )}
+                <div className="cards my-5">
+                  {plan.options.map((a, i) => outfit(a, plan, i))}
+                </div>
+                {!plan.options.length && (
+                  <p>
+                    No matching pieces within budget. Adjust your profile or add
+                    a garment.
+                  </p>
+                )}
+                {plan.action !== "Purchase" && (
+                  <button className="pill" onClick={() => open("saving")}>
+                    <Leaf />I skipped a purchase
+                  </button>
+                )}
+              </section>
+            )}
+            <div className="between sectionTitle">
+              <h2>Pick a piece to try</h2>
+              <button onClick={() => go("Wardrobe")}>
+                View all {items.length} <ArrowRight />
+              </button>
+            </div>
+            {grid(items.slice(0, 5))}
+            <div className="emptyGallery mt-6">
+              <div>
+                <b>See the difference</b>
+                <p>Slide between the original and a sample AI look.</p>
+              </div>
+              <button className="pill" onClick={() => open("sample")}>
+                Before &amp; after <ArrowRight />
+              </button>
+            </div>
+            <div className="between sectionTitle">
+              <h2>Coming up</h2>
+              <button onClick={() => go("Planner")}>
+                View planner <ArrowRight />
+              </button>
+            </div>
+            <Agenda rows={rows.slice(0, 3)} run={run} />
+          </>
+        )}
+        {tab === "Shop" && <Shop {...{ s, commit, open, fit, go }} />}
+        {tab === "Wardrobe" && (
+          <>
+            <div className="between">
+              <h1>My wardrobe</h1>
+              {add}
+            </div>
+            <div className="between mt-3">
+              <p>
+                {hasSamples
+                  ? "Includes sample pieces. Add your own favorites to personalize recommendations."
+                  : "Add five favorite pieces to start mixing looks. The rail shows the sample collection."}
+              </p>
+              <button onClick={switchSamples}>
+                {hasSamples ? "Remove samples" : "Restore samples"}
+              </button>
+            </div>
+            <div className="railScroll">
+              <div className="rail">
+                {seed.slice(0, 7).map((x) => (
+                  <button
+                    key={x.id}
+                    aria-label={x.name}
+                    title={x.name}
+                    onClick={() =>
+                      fit(
+                        items.find((y) => y.id === x.id) ||
+                          catalog.find((y) => y.id === "buy" + x.id),
+                      )
+                    }
+                  >
+                    <Plus />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="between mb-5">
+              <h2>{items.length} pieces</h2>
+              <div className="actions">
+                <input
+                  className="search"
+                  placeholder="Search color, name, occasion"
+                  value={query}
+                  onChange={(e) => search(e.target.value)}
+                />
+                <select
+                  aria-label="Sort"
+                  value={sort}
+                  onChange={(e) => order(e.target.value)}
+                >
+                  {["Newest", "Least worn", "Name"].map((v) => (
+                    <option key={v}>{v}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="actions mb-6">
+              {["All", ...new Set(items.map((x) => x.category))].map((c) => (
+                <button
+                  className={"pill " + (category === c ? "on" : "")}
+                  key={c}
+                  onClick={() => filter(c)}
+                >
+                  {c}
+                </button>
+              ))}
+              <button
+                className={"round " + (starred ? "on" : "")}
+                onClick={() => stars(!starred)}
+                aria-label="Filter favorites"
+              >
+                <Heart />
+              </button>
+            </div>
+            {grid(shown)}
+          </>
+        )}
+        {tab === "Planner" && (
+          <Planner {...{ s, commit, rows, cfg, run, notify, sync }} />
+        )}
+        {tab === "Saved" && (
+          <>
+            <h1>Saved looks</h1>
+            <Gallery {...{ s, commit, open, fit, go }} />
+            <p>Rate your outfits to shape the next suggestions.</p>
+            <div className="cards my-6">
+              {looks.map((l, i) =>
+                outfit(
+                  l.ids.map((id) => all.find((x) => x.id === id)),
+                  l,
+                  i,
+                ),
+              )}
+              {!looks.length && (
+                <button className="pill" onClick={() => go("Studio")}>
+                  Create a look <ArrowRight />
+                </button>
+              )}
+            </div>
+            <h2>Favorite pieces</h2>
+            {grid(shown)}
+          </>
+        )}
+        {tab === "Impact" && (
+          <>
+            <small>
+              <Leaf />
+              Sustainability
+            </small>
+            <h1>Your impact</h1>
+            <p>Based on looks you wore and purchases you confirmed skipping.</p>
+            <div className="metrics">
+              {[
+                [
+                  "Estimated savings",
+                  "$" +
+                    logs.reduce((n, l) => n + (l.amount || 0), 0).toFixed(2),
+                ],
+                ["Purchases avoided", logs.filter((l) => l.amount).length],
+                [
+                  "Looks reworn",
+                  logs.filter((l) => l.action === "Rewear").length,
+                ],
+                [
+                  "Looks restyled",
+                  logs.filter((l) => l.action === "Restyle").length,
+                ],
+              ].map(([k, v]) => (
+                <div className="box" key={k}>
+                  {k}
+                  <h2>{v}</h2>
+                </div>
+              ))}
+            </div>
+            <div className="between my-6">
+              <h2>Outfit history</h2>
+              <button className="pill" onClick={() => open("saving")}>
+                Log savings
+              </button>
+            </div>
+            {!logs.length && (
+              <p>Choose “Wear today” on an outfit to start your history.</p>
+            )}
+            {logs.map((l, i) => (
+              <div key={i} className="line">
+                <History />
+                <div className="grow">
+                  <b>{l.names}</b>
+                  <p>{l.date}</p>
+                </div>
+                {l.amount ? "$" + l.amount : l.action}
+              </div>
+            ))}
+          </>
+        )}
+        <footer className="between">
+          <span>StyleLoop · Virtual try-on powered by Clothsy AI</span>
+          {profileBtn}
+        </footer>
+      </main>
+      {modal && (
+        <Modal close={close} wide={!!modal.first || !!modal.product}>
+          {modal.product ? (
+            <Product x={modal.product} {...{ s, commit, fit }} />
+          ) : modal.entry ? (
+            <SavedPreview entry={modal.entry} />
+          ) : modal === "sample" ? (
+            <>
+              <h2>Before &amp; after</h2>
+              <Comparison images={[sample.url]} chosen={[sample]} />
+            </>
+          ) : modal.first ? (
+            <Fit {...{ s, first: modal.first, cfg, commit, lock }} />
+          ) : modal === "profile" ? (
+            <Profile {...{ s, commit, close }} />
+          ) : modal === "alerts" ? (
+            <>
+              <h2>Reminders</h2>
+              {due.map((e) => (
+                <button
+                  className="line text-left"
+                  key={e.id}
+                  onClick={() => run(eventText(e))}
+                >
+                  <div>
+                    <b>
+                      {e.title} · {e.plan.action}
+                    </b>
+                    <p>{new Date(e.at).toLocaleString()}</p>
+                    {e.plan.options[0]?.map((x) => x.name).join(" + ") ||
+                      e.plan.reason}
+                  </div>
+                  <ChevronRight />
+                </button>
+              ))}
+              {!due.length && <p>You’re all caught up.</p>}
+              <button className="pill mt-4" onClick={() => go("Planner")}>
+                Open planner
+              </button>
+            </>
+          ) : modal === "saving" ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                commit({
+                  ...s,
+                  logs: [
+                    {
+                      date: new Date().toDateString(),
+                      names: "Skipped " + e.target.piece.value,
+                      amount: +e.target.amount.value,
+                    },
+                    ...logs,
+                  ],
+                });
+                close();
+                notify("Savings recorded");
+              }}
+            >
+              <h2>Purchase avoided</h2>
+              <label>
+                What did you skip?
+                <input name="piece" required maxLength={80} />
+              </label>
+              <label>
+                Estimated savings ($)
+                <input
+                  name="amount"
+                  type="number"
+                  required
+                  min=".01"
+                  step=".01"
+                />
+              </label>
+              <button className="primary mt-5">Confirm savings</button>
+            </form>
+          ) : (
+            <Editor {...{ s, item: modal.item, cfg, commit, close }} />
+          )}
+        </Modal>
+      )}
+      {toast && (
+        <div className="toast" role="status">
+          {toast}
+        </div>
+      )}
+    </>
+  );
+}
+initial().then((data) =>
+  createRoot(document.getElementById("root")).render(<App data={data} />),
+);

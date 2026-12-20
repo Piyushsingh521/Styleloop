@@ -1,0 +1,383 @@
+nav {
+  gap: clamp(12px, 1.8vw, 30px);
+}
+.shopHead,
+.emptyGallery {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  border-radius: 22px;
+  padding: 28px 3%;
+  background: linear-gradient(115deg, #f7ece7, #f1e4ea);
+}
+.shopHead {
+  background:
+    linear-gradient(90deg, #f6ede6 27%, #f6ede6ee 42%, #f6ede600 78%),
+    url(/img/rail.png) center right / 62% auto no-repeat;
+  padding: clamp(22px, 3vw, 48px);
+  align-items: start;
+}
+.shopHead h1 {
+  margin: 13px 0 8px;
+  font-size: clamp(46px, 4.4vw, 76px);
+}
+.shopHead p {
+  max-width: 380px;
+  color: #51494a;
+}
+.shopTools {
+  margin: 26px 0 18px;
+}
+.shop .pill,
+.shop select {
+  font-size: 13px;
+  padding: 10px 16px;
+}
+.shop label.find {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  background: white;
+  padding-left: 15px;
+}
+.shop .find input {
+  border: 0;
+  background: none;
+  padding-left: 3px;
+}
+.shopGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px 20px;
+}
+.shopPic,
+.productArt {
+  position: relative;
+  background: #f1efec;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.shopPic > button:first-child {
+  width: 100%;
+  aspect-ratio: 0.89;
+}
+.shopPic img,
+.productArt img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  transition: transform 0.4s;
+}
+.shopPic:hover img {
+  transform: scale(1.055);
+}
+.shopPic .quick {
+  position: absolute;
+  bottom: 12px;
+  right: 12px;
+  background: #fffffff0;
+  border-radius: 30px;
+  font-size: 12px;
+  padding: 9px 15px;
+  box-shadow: 0 3px 15px #20141412;
+}
+.shopPic .quick:hover {
+  background: var(--wine);
+  color: white;
+}
+.caption {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  text-align: left;
+  width: 100%;
+  margin-top: 14px;
+}
+.caption small {
+  font-size: 10px;
+  letter-spacing: 0.11em;
+}
+.caption strong,
+.caption p {
+  grid-column: 1/-1;
+}
+.caption p {
+  font-size: 13px;
+  font-weight: 400;
+}
+.wide:has(.productDetail) {
+  width: min(900px, 95vw);
+  background: white;
+}
+.productDetail {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.productDetail section {
+  padding: 45px 22px 25px;
+  display: grid;
+  gap: 15px;
+}
+.productDetail h2 {
+  margin: 0;
+}
+.productDetail .actions span {
+  font-size: 12px;
+  padding: 6px 10px;
+  background: #f5f2ef;
+  border-radius: 6px;
+}
+.comparison {
+  height: min(72dvh, 690px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: stretch;
+  min-width: 0;
+}
+.fit .comparison {
+  height: 100%;
+  min-height: 0;
+}
+.comparison .actions {
+  justify-content: center;
+}
+.comparison .pill,
+.comparison .primary {
+  padding: 10px 13px;
+  font-size: 13px;
+}
+.reveal,
+.splitResults {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: #e0d7cf;
+  border-radius: 16px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.reveal img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.original {
+  clip-path: inset(0 calc(100% - var(--split)) 0 0);
+  background: #e0d7cf;
+}
+.reveal span {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: #fffd;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+}
+.reveal span + span {
+  right: 12px;
+  left: auto;
+}
+.reveal i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--split);
+  width: 2px;
+  background: white;
+  box-shadow: 0 0 6px #0003;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.reveal svg {
+  background: white;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  padding: 7px;
+  box-shadow: 0 3px 14px #0002;
+}
+.reveal input[type="range"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.reveal:focus-within {
+  outline: 3px solid var(--wine);
+  outline-offset: -3px;
+}
+.resultTools {
+  display: grid;
+  gap: 8px;
+  text-align: center;
+}
+.resultTools p {
+  font-size: 12px;
+}
+.splitResults {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.splitResults button {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: 0;
+  padding-bottom: 12px;
+  font-size: 12px;
+}
+.splitResults img {
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+  object-fit: contain;
+}
+.tile {
+  display: block;
+  width: 100%;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #eee9e4;
+  margin-bottom: 10px;
+}
+.tile img {
+  aspect-ratio: 0.8;
+  object-fit: contain;
+  width: 100%;
+}
+.largePreview {
+  width: 100%;
+  height: 55dvh;
+  object-fit: contain;
+  margin-bottom: 18px;
+}
+@media (max-width: 1230px) {
+  header .pill {
+    font-size: 0;
+    gap: 0;
+    padding: 10px;
+  }
+}
+@media (max-width: 1020px) {
+  nav {
+    gap: 12px;
+  }
+  nav button {
+    font-size: 13px;
+  }
+  .shopGrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 740px) {
+  nav {
+    gap: 2px;
+  }
+  nav button {
+    font-size: 11px;
+  }
+  .shopHead {
+    padding: 22px 16px;
+    background:
+      linear-gradient(90deg, #f6ede6 20%, #f6ede6ed 47%, transparent),
+      url(/img/rail.png) 62% center/auto 100%;
+  }
+  .shopHead h1 {
+    max-width: 63%;
+    font-size: 40px;
+  }
+  .shopHead p {
+    max-width: 68%;
+    font-size: 13px;
+  }
+  .shopHead small {
+    font-size: 9px;
+  }
+  .shopGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 10px;
+  }
+  .shop .pill,
+  .shop select {
+    font-size: 12px;
+    padding: 9px 11px;
+  }
+  .shopPic > button:first-child {
+    aspect-ratio: 0.73;
+  }
+  .shopPic .quick {
+    padding: 6px 10px;
+    bottom: 6px;
+    right: 6px;
+    font-size: 11px;
+  }
+  .caption {
+    font-size: 13px;
+  }
+  .caption small {
+    font-size: 9px;
+  }
+  .shop label.find {
+    width: 100%;
+  }
+  .shopTools {
+    margin: 16px 0 10px;
+  }
+  .productDetail {
+    display: block;
+  }
+  .productArt {
+    height: 32vh;
+  }
+  .productDetail section {
+    padding: 18px 10px;
+  }
+  .productArt .love {
+    left: 10px;
+  }
+  .fit .comparison {
+    height: 60dvh;
+    flex: none;
+  }
+  .comparison .pill,
+  .comparison .primary {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .fit figure img {
+    padding: 0;
+  }
+  .emptyGallery {
+    padding: 17px;
+  }
+}
+.shop .find input {
+  width: 195px;
+}
+@media (max-width: 740px) {
+  .shop .find input {
+    width: 100%;
+  }
+  .shop .shopTools .actions {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow: auto;
+    padding: 2px 0;
+  }
+}
