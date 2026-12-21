@@ -165,8 +165,8 @@ function App({ data }) {
     filter("All");
     stars(false);
   }
-  function fit(x) {
-    if (x) open({ first: x });
+  function fit(x, compare = false, second = null) {
+    if (x) open({ first: x, compare, second });
     else notify("Add a piece to your wardrobe first.");
   }
   async function sync() {
@@ -669,7 +669,23 @@ function App({ data }) {
           <>
             <div className="between">
               <h1>My wardrobe</h1>
-              {add}
+              <div className="actions">
+                <button
+                  className="pill"
+                  onClick={() => {
+                    const first = shown[0] || items[0] || catalog[0];
+                    const second =
+                      shown.find((x) => x.id !== first.id) ||
+                      items.find((x) => x.id !== first.id) ||
+                      catalog.find((x) => x.id !== first.id);
+                    fit(first, true, second);
+                  }}
+                >
+                  <ScanLine />
+                  Compare 2 pieces
+                </button>
+                {add}
+              </div>
             </div>
             <div className="between mt-3">
               <p>
@@ -836,7 +852,17 @@ function App({ data }) {
               <Comparison images={[sample.url]} chosen={[sample]} />
             </>
           ) : modal.first ? (
-            <Fit {...{ s, first: modal.first, cfg, commit, lock }} />
+            <Fit
+              {...{
+                s,
+                first: modal.first,
+                compare: modal.compare,
+                second: modal.second,
+                cfg,
+                commit,
+                lock,
+              }}
+            />
           ) : modal === "profile" ? (
             <Profile {...{ s, commit, close }} />
           ) : modal === "alerts" ? (

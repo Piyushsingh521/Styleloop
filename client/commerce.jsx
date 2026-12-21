@@ -123,10 +123,25 @@ export function Shop(props) {
             shop.
           </p>
         </div>
-        <button className="pill" onClick={() => props.go("Saved")}>
-          <Heart />
-          Wishlist · {props.s.wishes?.length || 0}
-        </button>
+        <div className="actions">
+          <button
+            className="pill"
+            onClick={() => {
+              const first = list[0] || products[0];
+              const second =
+                list.find((x) => x.id !== first.id) ||
+                products.find((x) => x.id !== first.id);
+              props.fit(first, true, second);
+            }}
+          >
+            <ScanLine />
+            Compare 2 pieces
+          </button>
+          <button className="pill" onClick={() => props.go("Saved")}>
+            <Heart />
+            Wishlist · {props.s.wishes?.length || 0}
+          </button>
+        </div>
       </div>
       <div className="between shopTools">
         <div className="actions">

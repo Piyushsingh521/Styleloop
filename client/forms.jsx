@@ -222,7 +222,15 @@ export function Editor({ item, s, commit, close, cfg }) {
   );
 }
 const cache = new Map();
-export function Fit({ s, first, cfg, commit, lock }) {
+export function Fit({
+  s,
+  first,
+  compare = false,
+  second = null,
+  cfg,
+  commit,
+  lock,
+}) {
   const [photoUrl, setPhotoUrl] = useState("");
   useEffect(
     () => () => {
@@ -235,6 +243,7 @@ export function Fit({ s, first, cfg, commit, lock }) {
     ...catalog.filter(
       (x) =>
         x.id === first.id ||
+        x.id === second?.id ||
         (x.url &&
           !s.items.some((y) => y.src === x.src) &&
           x.price >= +s.profile.Min &&
@@ -242,7 +251,10 @@ export function Fit({ s, first, cfg, commit, lock }) {
     ),
   ];
   const [a, A] = useState(first.id),
-    [b, B] = useState(""),
+    [b, B] = useState(
+      compare && second && second.id !== first.id ? second.id : "",
+    ),
+    [comparing, setComparing] = useState(Boolean(compare)),
     [busy, setBusy] = useState(false),
     [error, err] = useState(""),
     [images, show] = useState([]),
@@ -264,6 +276,14 @@ export function Fit({ s, first, cfg, commit, lock }) {
     if (id === b) B("");
     zoom(true);
     show([]);
+  }
+  function setMode(nextCompare) {
+    if (nextCompare === comparing) return;
+    if (!nextCompare) B("");
+    portrait(null);
+    zoom(true);
+    show([]);
+    setComparing(nextCompare);
   }
   async function generate(e) {
     e.preventDefault();
@@ -371,16 +391,26 @@ export function Fit({ s, first, cfg, commit, lock }) {
           {chosen.map((x) => (
             <img key={x.id} src={x.src} alt={x.name} />
           ))}
+          <button type="button" className="pill" onClick={() => zoom(false)}>
+            Sample before &amp; after
+          </button>
         </figure>
       ) : (
-        <Comparison images={[sample.url]} chosen={[sample]} />
+        <div className="fitSample">
+          <Comparison images={[sample.url]} chosen={[sample]} />
+          <button type="button" className="pill" onClick={() => zoom(true)}>
+            View selected garments
+          </button>
+        </div>
       )}
       <section>
         <small>Powered by Clothsy AI</small>
         <h2>Fitting room</h2>
         <p>
           {cfg.live
-            ? "Choose one or two pieces, then add your photo to see how each looks on you."
+            ? comparing
+              ? "Choose two pieces, then add your photo to compare both looks side by side."
+              : "Add your full-length photo to see how this piece looks on you."
             : "Photo try-on is currently unavailable. You can still compare two garments side by side."}{" "}
           Fit, color and drape may vary.
         </p>
@@ -395,150 +425,226 @@ export function Fit({ s, first, cfg, commit, lock }) {
             Back to garments
           </button>
         ) : (
-          <button className="pill mt-3" onClick={() => zoom(!detail)}>
-            {detail ? "Sample before & after" : "View selected garments"}
-          </button>
-        )}
-        <div className="grid grid-cols-2 gap-3 my-4">
-          {[a, b].map((id, i) => (
-            <label key={i}>
-              {i ? "Compare with" : "First piece"}
-              <select
-                value={id}
-                onChange={(e) => {
-                  if (i) {
-                    portrait(null);
-                    B(e.target.value);
-                    zoom(true);
-                    show([]);
-                  } else pick(e.target.value);
-                }}
-              >
-                {i === 1 && <option value="">None</option>}
-                {list
-                  .filter((x) => !i || x.id !== a)
-                  .map((x) => (
-                    <option value={x.id} key={x.id}>
-                      {x.url ? x.brand + " · " : x.price ? "Sample · " : ""}
-                      {x.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-          ))}
-        </div>
-        {chosen.map((x) => (
-          <div className="line" key={x.id}>
-            <img src={x.src} />
-            <div className="grow">
-              {x.name}
-              <p>
-                {x.category} ·{" "}
-                {x.price ? (x.url ? "$" : "Est. $") + x.price : x.color}
-              </p>
-            </div>
-            {x.url && (
-              <a className="pill" target="_blank" rel="noreferrer" href={x.url}>
-                Shop
-              </a>
-            )}
-            {!x.price && (
+          <>
+            <div className="actions fitTabs">
               <button
-                aria-label="Favorite"
-                onClick={() =>
-                  commit({
-                    ...s,
-                    items: s.items.map((y) =>
-                      y.id === x.id ? { ...y, favorite: !y.favorite } : y,
-                    ),
-                  })
-                }
+                type="button"
+                className={"pill " + (!comparing ? "on" : "")}
+                aria-pressed={!comparing}
+                onClick={() => setMode(false)}
               >
-                <Heart fill={x.favorite ? "currentColor" : "none"} />
+                Try on 1 piece
               </button>
-            )}
-          </div>
-        ))}
-        {cfg.live && (
-          <form onSubmit={generate}>
-            <label>
-              Your full-length photo · JPEG or PNG up to 4 MB
-              <input
-                type="file"
-                name="photo"
-                required
-                accept="image/jpeg,image/png"
-                onChange={(e) => {
-                  show([]);
-                  portrait(null);
-                  const selected = e.target.files[0];
-                  const ok = valid(selected);
-                  setPhotoUrl(ok ? URL.createObjectURL(selected) : "");
-                  err(
-                    selected && !ok ? "Choose a JPEG or PNG up to 4 MB." : "",
-                  );
-                  if (!ok) e.target.value = "";
-                  e.target.form.querySelector("input[type=checkbox]").checked =
-                    false;
-                }}
-              />
-            </label>
-            {photoUrl ? (
-              <div className="line">
-                <img
-                  src={photoUrl}
-                  alt="Your selected photo"
-                  onError={(e) => {
-                    e.currentTarget.closest("form").reset();
-                    setPhotoUrl("");
-                    err(
-                      "We couldn’t open that image. Try another JPEG or PNG.",
-                    );
-                  }}
-                />
-                <button
-                  type="button"
-                  className="pill"
-                  onClick={(e) => {
-                    e.currentTarget.form.reset();
-                    setPhotoUrl("");
-                    err("");
-                  }}
-                >
-                  Remove photo
-                </button>
-              </div>
+              <button
+                type="button"
+                className={"pill " + (comparing ? "on" : "")}
+                aria-pressed={comparing}
+                onClick={() => setMode(true)}
+              >
+                Compare 2 pieces
+              </button>
+            </div>
+            {comparing ? (
+              <>
+                <div className="grid grid-cols-2 gap-2">
+                  {[a, b].map((id, i) => (
+                    <label key={i}>
+                      {i ? "Compare with" : "First piece"}
+                      <select
+                        value={id}
+                        onChange={(e) => {
+                          if (i) {
+                            portrait(null);
+                            B(e.target.value);
+                            zoom(true);
+                            show([]);
+                          } else pick(e.target.value);
+                        }}
+                      >
+                        {i === 1 && <option value="">None</option>}
+                        {list
+                          .filter((x) => !i || x.id !== a)
+                          .map((x) => (
+                            <option value={x.id} key={x.id}>
+                              {x.url ? x.brand + " · " : x.price ? "Sample · " : ""}
+                              {x.name}
+                            </option>
+                          ))}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+                {chosen.map((x) => (
+                  <div className="line" key={x.id}>
+                    <img src={x.src} />
+                    <div className="grow">
+                      {x.name}
+                      <p>
+                        {x.category} ·{" "}
+                        {x.price ? (x.url ? "$" : "Est. $") + x.price : x.color}
+                      </p>
+                    </div>
+                    {x.url && (
+                      <a className="pill" target="_blank" rel="noreferrer" href={x.url}>
+                        Shop
+                      </a>
+                    )}
+                    {!x.price && (
+                      <button
+                        type="button"
+                        aria-label="Favorite"
+                        onClick={() =>
+                          commit({
+                            ...s,
+                            items: s.items.map((y) =>
+                              y.id === x.id ? { ...y, favorite: !y.favorite } : y,
+                            ),
+                          })
+                        }
+                      >
+                        <Heart fill={x.favorite ? "currentColor" : "none"} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </>
             ) : (
-              <p>
-                Face the camera in good light, with your full outfit visible.
-              </p>
+              <div className="fitPick">
+                <label>
+                  Selected piece
+                  <div className="fitPickRow">
+                    <select value={a} onChange={(e) => pick(e.target.value)}>
+                      {list.map((x) => (
+                        <option value={x.id} key={x.id}>
+                          {x.url ? x.brand + " · " : x.price ? "Sample · " : ""}
+                          {x.name}
+                        </option>
+                      ))}
+                    </select>
+                    {chosen[0]?.url && (
+                      <a
+                        className="pill"
+                        target="_blank"
+                        rel="noreferrer"
+                        href={chosen[0].url}
+                      >
+                        Shop
+                      </a>
+                    )}
+                    {chosen[0] && !chosen[0].price && (
+                      <button
+                        type="button"
+                        className="round"
+                        aria-label="Favorite"
+                        onClick={() =>
+                          commit({
+                            ...s,
+                            items: s.items.map((y) =>
+                              y.id === chosen[0].id
+                                ? { ...y, favorite: !y.favorite }
+                                : y,
+                            ),
+                          })
+                        }
+                      >
+                        <Heart
+                          fill={chosen[0].favorite ? "currentColor" : "none"}
+                        />
+                      </button>
+                    )}
+                  </div>
+                </label>
+                {chosen[0] && (
+                  <p>
+                    {chosen[0].name} · {chosen[0].category} ·{" "}
+                    {chosen[0].price
+                      ? (chosen[0].url ? "$" : "Est. $") + chosen[0].price
+                      : chosen[0].color}
+                  </p>
+                )}
+              </div>
             )}
-            <p>
-              Clothsy processes your images. Anyone with the result link can
-              view it for 24 hours.
-            </p>
-            <label key={a + ":" + b} className="consent">
-              <input type="checkbox" required />I am 18 or older, alone in this
-              photo, have rights to the images and consent to Clothsy processing
-              them.
-            </label>
-            {b && cfg.compare === false && (
-              <p>
-                Two previews are unavailable right now. Choose one piece to
-                continue.
-              </p>
+            {cfg.live && (
+              <form onSubmit={generate}>
+                <label>
+                  Your full-length photo · JPEG or PNG up to 4 MB
+                  <input
+                    type="file"
+                    name="photo"
+                    required
+                    accept="image/jpeg,image/png"
+                    onChange={(e) => {
+                      show([]);
+                      portrait(null);
+                      const selected = e.target.files[0];
+                      const ok = valid(selected);
+                      setPhotoUrl(ok ? URL.createObjectURL(selected) : "");
+                      err(
+                        selected && !ok ? "Choose a JPEG or PNG up to 4 MB." : "",
+                      );
+                      if (!ok) e.target.value = "";
+                      e.target.form.querySelector("input[type=checkbox]").checked =
+                        false;
+                    }}
+                  />
+                </label>
+                {photoUrl ? (
+                  <div className="line">
+                    <img
+                      src={photoUrl}
+                      alt="Your selected photo"
+                      onError={(e) => {
+                        e.currentTarget.closest("form").reset();
+                        setPhotoUrl("");
+                        err(
+                          "We couldn’t open that image. Try another JPEG or PNG.",
+                        );
+                      }}
+                    />
+                    <button
+                      type="button"
+                      className="pill"
+                      onClick={(e) => {
+                        e.currentTarget.form.reset();
+                        setPhotoUrl("");
+                        err("");
+                      }}
+                    >
+                      Remove photo
+                    </button>
+                  </div>
+                ) : (
+                  <p>
+                    Full-length, well-lit solo photo. Result links stay active
+                    for 24 hours.
+                  </p>
+                )}
+                <label key={a + ":" + b} className="consent">
+                  <input type="checkbox" required />I am 18 or older, alone in this
+                  photo, have rights to the images and consent to Clothsy processing
+                  them.
+                </label>
+                {b && cfg.compare === false && (
+                  <p>
+                    Two previews are unavailable right now. Choose one piece to
+                    continue.
+                  </p>
+                )}
+                <button
+                  disabled={!!b && cfg.compare === false}
+                  className="primary w-full"
+                >
+                  <Sparkles />
+                  {busy
+                    ? "Generating…"
+                    : b
+                      ? "Try on 2 pieces"
+                      : "Try on this piece"}
+                </button>
+                {error && <p role="alert">{error}</p>}
+              </form>
             )}
-            <button
-              disabled={!!b && cfg.compare === false}
-              className="primary w-full"
-            >
-              <Sparkles />
-              {busy
-                ? "Generating…"
-                : "Try on " + chosen.length + " piece" + (b ? "s" : "")}
-            </button>
-            <p role="alert">{error}</p>
-          </form>
+          </>
         )}
       </section>
     </fieldset>

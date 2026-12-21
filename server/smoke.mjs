@@ -115,6 +115,7 @@ try {
   await hit("Studio");
   await p.getByText("Try on now", { exact: true }).waitFor();
   await hit("Try on now");
+  await hit("Compare 2 pieces");
   await p.locator("dialog select").last().selectOption("4");
   await p.setInputFiles("dialog input[type=file]", "public/img/4.png");
   await p.check("dialog input[type=checkbox]");
