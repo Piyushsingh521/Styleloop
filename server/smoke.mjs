@@ -1,3 +1,4 @@
+import "./isolated-env.js";
 // Run against the running local site in a fresh, isolated Chrome context.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
@@ -5,7 +6,9 @@ import app from "./src/app.js";
 import { once } from "node:events";
 const server = app.listen(0, "127.0.0.1");
 await once(server, "listening");
-const browser = await chromium.launch({ channel: "chrome" });
+const browser = await chromium.launch({
+  channel: process.env.CI ? undefined : "chrome",
+});
 try {
   const p = await browser.newPage();
   const errors = [];

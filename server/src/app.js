@@ -1,3 +1,4 @@
+import { billing, webhook } from "./billing.js";
 import { retail } from "./catalog.js";
 import express from "express";
 import helmet from "helmet";
@@ -44,6 +45,11 @@ app.use(
 );
 const serve = (path) =>
   express.static(fileURLToPath(new URL("../" + path, import.meta.url)));
+app.post(
+  "/api/billing/webhook",
+  express.raw({ type: "application/json" }),
+  webhook,
+);
 app.use(serve("../client/dist"));
 app.use(serve("public"));
 app.use("/fonts", serve("node_modules/@fontsource"));
@@ -72,6 +78,7 @@ app.use("/api", (req, res, next) =>
     ? next()
     : identify(req, res, next),
 );
+app.use("/api/billing", limit(8, true), billing);
 app.use("/api/retail", limit(20, true), retail);
 app.use("/api/tryon", limit(8, true), tryon);
 app.use("/api/studio/suggest", limit(12, true));
@@ -80,6 +87,7 @@ app.use(
   "/api/account",
   limit(90, true),
   express.json({ limit: "24mb" }),
+  (req, res, next) => (hosted ? next() : res.sendStatus(404)),
   account,
 );
 app.use((err, req, res, next) => {

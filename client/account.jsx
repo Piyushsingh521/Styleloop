@@ -47,11 +47,13 @@ export async function readState() {
 }
 export function persist(data) {
   if (!cloud()) return set("styleloop-v2", data);
-  writes = writes.then(async () => {
-    version = (
-      await (await checked("", payload("PUT", { version, data }))).json()
-    ).version;
-  });
+  writes = writes
+    .catch(() => {})
+    .then(async () => {
+      version = (
+        await (await checked("", payload("PUT", { version, data }))).json()
+      ).version;
+    });
   return writes;
 }
 export async function saveImage(id, entry) {
@@ -77,6 +79,60 @@ export async function loadImages() {
 }
 export const removeImage = (id) =>
   cloud() ? checked("/gallery/" + id, { method: "DELETE" }) : del(id, gallery);
+function Membership() {
+  const [plan, setPlan] = useState(),
+    [error, msg] = useState(""),
+    [busy, wait] = useState(false);
+  useEffect(() => {
+    api("/api/billing")
+      .then((r) => {
+        if (!r.ok) throw Error();
+        return r.json();
+      })
+      .then(setPlan)
+      .catch(() => msg("Plan unavailable. Refresh to retry."));
+  }, []);
+  async function open() {
+    wait(true);
+    try {
+      const r = await api("/api/billing", { method: "POST" });
+      const { url } = await r.json();
+      if (!url) throw Error();
+      location.assign(url);
+    } catch {
+      msg("Billing is unavailable. Please try again later.");
+      wait(false);
+    }
+  }
+  return (
+    <section>
+      {plan && (
+        <>
+          <strong>
+            {plan.pro ? "Pro" : "Free"} · {plan.remaining} of {plan.limit}{" "}
+            previews left today
+          </strong>
+          {plan.enabled && (
+            <button className="pill" disabled={busy} onClick={open}>
+              {plan.pro ? "Manage subscription" : "View Pro pricing"}
+            </button>
+          )}
+          {plan.totals && (
+            <details>
+              <summary>Studio activity · last seven days</summary>
+              {plan.totals.map((x) => (
+                <p key={x.event}>
+                  {x.event.replaceAll("_", " ")} · {x.total}
+                </p>
+              ))}
+            </details>
+          )}
+        </>
+      )}
+      <p role="status">{error}</p>
+    </section>
+  );
+}
 export function Account() {
   const [error, msg] = useState("");
   if (!client) return null;
@@ -100,6 +156,7 @@ export function Account() {
   }
   return (
     <div className="actions my-4">
+      <Membership />
       <button className="pill" onClick={() => logout(false)}>
         Sign out
       </button>

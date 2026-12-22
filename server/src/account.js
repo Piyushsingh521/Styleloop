@@ -20,7 +20,7 @@ export const identify = wrap(async (req, res, next) => {
   next();
 });
 export const account = Router();
-account.use((req, res, next) => (hosted ? next() : res.sendStatus(404)));
+
 account.get(
   "/",
   wrap(async (req, res) => {
