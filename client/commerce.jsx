@@ -13,9 +13,9 @@ import {
   ArrowRight,
   Check,
 } from "lucide-react";
-import { createStore, set, values, del } from "idb-keyval";
+import { saveImage, removeImage, loadImages, cloud } from "./account";
 import products from "./products.json";
-const gallery = createStore("styleloop-gallery", "previews");
+
 const money = (x) => "$" + x.price;
 function pair(x, items) {
   const targets = {
@@ -313,18 +313,14 @@ export function Comparison({ images, chosen, before }) {
       if (!["image/jpeg", "image/png", "image/webp"].includes(blob.type))
         throw Error();
       const id = crypto.randomUUID();
-      await set(
+      await saveImage(id, {
         id,
-        {
-          id,
-          blob,
-          name: chosen[i].name,
-          productId: chosen[i].id,
-          date: Date.now(),
-          sample: !before,
-        },
-        gallery,
-      );
+        blob,
+        name: chosen[i].name,
+        productId: chosen[i].id,
+        date: Date.now(),
+        sample: !before,
+      });
       msg((v) => ({ ...v, [i]: "Saved" }));
     } catch {
       msg((v) => ({ ...v, [i]: "Retry save" }));
@@ -390,7 +386,7 @@ export function Comparison({ images, chosen, before }) {
             <p>
               {status[index] === "Retry save"
                 ? "Could not save. Check browser storage or download a copy."
-                : "Only the result is saved on this device."}
+                : "Only the result is saved in your gallery."}
             </p>
           </>
         )}
@@ -455,14 +451,14 @@ export function Gallery(props) {
   const [rows, refresh] = useState([]),
     [error, fail] = useState(false);
   useEffect(() => {
-    values(gallery)
+    loadImages()
       .then((list) => refresh(list.sort((a, b) => b.date - a.date)))
       .catch(() => fail(true));
   }, []);
   async function remove(id) {
-    if (confirm("Delete this preview from your device?")) {
+    if (confirm("Delete this preview from your gallery?")) {
       try {
-        await del(id, gallery);
+        await removeImage(id);
         refresh(rows.filter((x) => x.id !== id));
       } catch {
         fail(true);
@@ -485,7 +481,7 @@ export function Gallery(props) {
         <div className="emptyGallery">
           <div>
             <b>Your previews, all in one place</b>
-            <p>Save a try-on to keep it on this device.</p>
+            <p>Save a try-on to keep it in your gallery.</p>
           </div>
           <button className="pill" onClick={() => props.open("sample")}>
             Explore a sample <ArrowRight />

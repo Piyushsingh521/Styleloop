@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node --watch src/server.js",
+    "migrate": "node --input-type=module -e \"import {migrate} from './src/db.js'; await migrate()\"",
     "start": "node src/server.js",
     "test": "node --test",
     "smoke": "node smoke.mjs",
@@ -17,10 +18,16 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
+    "express-rate-limit": "^8.7.6",
+    "helmet": "^9.0.0",
     "lucide-static": "^1.94.0",
-    "multer": "^2.5.0"
+    "multer": "^2.5.0",
+    "pg": "^8.23.1",
+    "sharp": "^0.35.6",
+    "stripe": "^23.4.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3"
   }

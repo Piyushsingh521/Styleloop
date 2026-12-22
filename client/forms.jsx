@@ -1,9 +1,10 @@
+import { api, cloud, Account } from "./account";
 import { Comparison, sample } from "./commerce";
 import React, { useState, useRef, useEffect } from "react";
 import { X, Upload, Trash2, Sparkles, Check, Heart } from "lucide-react";
 import { categories, guess, catalog } from "./engine";
 export async function request(path, body) {
-  const r = await fetch(
+  const r = await api(
     "/api/studio" + path,
     body
       ? {
@@ -43,9 +44,12 @@ export function Profile({ s, commit, close }) {
     <>
       <small>Personalize StyleLoop</small>
       <h2>Your style profile</h2>
+      <Account />
       <p>
-        Keep your preferences on this device. Your budget applies to each new
-        piece.
+        {cloud()
+          ? "Preferences sync to your account."
+          : "Preferences stay on this device."}{" "}
+        Your budget applies to each new piece.
       </p>
       <form
         className="fields"
@@ -336,7 +340,7 @@ export function Fit({
           );
           data.append("title" + i, x.name);
         }
-        const r = await fetch(
+        const r = await api(
           "/api/tryon" + (missing.length === 2 ? "/compare" : ""),
           { method: "POST", body: data },
         );

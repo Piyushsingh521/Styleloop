@@ -1,7 +1,7 @@
 import { usePair } from "./pair";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
-import { get, set } from "idb-keyval";
+import { Gate, cloud, readState, persist } from "./account";
 import {
   ShoppingBag,
   Sparkles,
@@ -62,9 +62,10 @@ const icons = [
   Heart,
   ChartNoAxesCombined,
 ];
-const read = (k) => JSON.parse(localStorage.getItem(k) || "[]");
+const read = (k) =>
+  cloud() ? [] : JSON.parse(localStorage.getItem(k) || "[]");
 async function initial() {
-  const data = await get("styleloop-v2");
+  const data = await readState();
   if (data) return data;
   const items = [
     ...read("pieces").map((x) => ({ ...guess(x.name), ...x })),
@@ -150,8 +151,8 @@ function App({ data }) {
   function commit(next) {
     latest.current = next;
     update(next);
-    set("styleloop-v2", next).catch(() =>
-      notify("Storage full. Changes could not be saved."),
+    persist(next).catch((e) =>
+      notify(e.message || "Storage full. Changes could not be saved."),
     );
   }
   function close() {
@@ -930,6 +931,6 @@ function App({ data }) {
     </>
   );
 }
-initial().then((data) =>
-  createRoot(document.getElementById("root")).render(<App data={data} />),
+createRoot(document.getElementById("root")).render(
+  <Gate initial={initial} App={App} />,
 );

@@ -13,7 +13,12 @@ const {
 const google = !!(client_id && client_secret);
 const sid = (req) =>
   req.headers.cookie?.match(/(?:^|; )sl_session=([^;]+)/)?.[1];
-const session = (req) => sessions.get(sid(req));
+const session = (req) => {
+  const record = sessions.get(sid(req));
+  return record && (record.owner === req.owner || req.path === "/callback")
+    ? record
+    : null;
+};
 setInterval(() => {
   for (const [id, v] of sessions) if (v.until < Date.now()) sessions.delete(id);
 }, 60000).unref();
@@ -31,19 +36,20 @@ r.get("/", async (req, res) => {
     compare: remaining >= 2,
   });
 });
-r.get("/connect", (req, res) => {
+r.post("/connect", (req, res) => {
   if (!google) return res.sendStatus(503);
   const state = randomUUID(),
     id = randomUUID();
-  sessions.set(id, { state, until: Date.now() + 600000 });
+  sessions.set(id, { owner: req.owner, state, until: Date.now() + 600000 });
   res.cookie("sl_session", id, {
     httpOnly: true,
     sameSite: "lax",
     secure: redirect_uri.startsWith("https"),
     path: "/api/studio",
   });
-  res.redirect(
-    "https://accounts.google.com/o/oauth2/v2/auth?" +
+  res.json({
+    url:
+      "https://accounts.google.com/o/oauth2/v2/auth?" +
       new URLSearchParams({
         client_id,
         redirect_uri,
@@ -53,7 +59,7 @@ r.get("/connect", (req, res) => {
         access_type: "offline",
         prompt: "consent",
       }),
-  );
+  });
 });
 async function json(url, options) {
   const response = await fetch(url, {

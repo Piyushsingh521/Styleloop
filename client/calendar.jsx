@@ -170,7 +170,13 @@ export function Planner({ s, commit, rows, cfg, run, notify, sync }) {
           cfg.google && (
             <button
               className="pill"
-              onClick={() => location.assign("/api/studio/connect")}
+              onClick={async () => {
+                try {
+                  location.assign((await request("/connect", {})).url);
+                } catch {
+                  notify("Unable to connect Google Calendar.");
+                }
+              }}
             >
               Connect Google
             </button>
