@@ -3,12 +3,18 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker build -t styleloop:check .
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - run: npm --prefix client ci
@@ -16,8 +22,6 @@ jobs:
       - run: npm --prefix client test
       - run: npm --prefix server test
       - run: npm --prefix client run build
-      - run: npx playwright install --with-deps chromium
-        working-directory: server
+      - run: google-chrome --version
       - run: npm --prefix server run smoke
-      - run: docker build -t styleloop:check .
 

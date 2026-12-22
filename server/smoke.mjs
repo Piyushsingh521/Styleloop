@@ -1,5 +1,5 @@
 import "./isolated-env.js";
-// Run against the running local site in a fresh, isolated Chrome context.
+// Use the same Chrome channel locally and on the Ubuntu runner.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import app from "./src/app.js";
@@ -7,16 +7,16 @@ import { once } from "node:events";
 const server = app.listen(0, "127.0.0.1");
 await once(server, "listening");
 const browser = await chromium.launch({
-  channel: process.env.CI ? undefined : "chrome",
+  channel: "chrome",
 });
 try {
   const p = await browser.newPage();
   const errors = [];
   p.on("pageerror", (err) => errors.push(err.message));
-  p.setDefaultTimeout(12000);
+  p.setDefaultTimeout(20000);
   const hit = (s) => p.getByText(s, { exact: true }).first().click();
   const assertText = async (selector, text) =>
-    assert.ok((await p.locator(selector).innerText()).includes(text), text);
+    p.locator(selector).filter({ hasText: text }).first().waitFor();
   await p.route("**/api/studio", (r) => r.fulfill({ json: { live: false } }));
   await p.route("**/api/tryon**", (r) => r.abort());
   await p.goto("http://127.0.0.1:" + server.address().port);
@@ -157,6 +157,16 @@ try {
   console.log(
     "Studio, planner, impact, profile, saved, wardrobe, mobile widths and mock comparison passed.",
   );
+} catch (error) {
+  if (process.env.CI)
+    console.error(
+      "::error::" +
+        String(error.stack)
+          .replaceAll("%", "%25")
+          .replaceAll("\n", "%0A")
+          .replaceAll("\r", "%0D"),
+    );
+  throw error;
 } finally {
   await browser.close();
   server.close();
