@@ -1,0 +1,13 @@
+**
+!server/
+!server/package*.json
+!server/public/
+!server/public/**
+!server/src/
+!server/src/**
+!client/
+!client/**
+**/node_modules
+**/dist
+**/.env*
+**/db.json

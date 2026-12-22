@@ -97,8 +97,8 @@ The [account check](https://clothsyai.fabricvton.com/docs/api/endpoints/account)
 - Use your own solo photo only if you are 18 or older and consent to processing. Use images you have permission to share. Consent is self-attested.
 - Choose a clear, front-facing, full-length photo. Portraits and garments must be JPEG or PNG, up to 4 MB each.
 - The try-on routes process uploads in memory and send them to Clothsy. One portrait upload is shared across both jobs in a comparison. Anyone with the provider result link can view it during its 24-hour lifetime.
-- **Save to gallery** stores the generated result in the current browser’s IndexedDB. The original portrait is excluded from the gallery. Anyone using that browser profile can see saved images.
-- Deleting a gallery entry removes that local copy. Separate downloads and temporary provider links remain. Clearing site data removes local wardrobe, profile, planner and gallery data.
+- **Save to gallery** stores the result in IndexedDB locally or in a private PostgreSQL gallery on hosted installations. Local saves are visible to anyone sharing that browser profile. The original portrait is excluded.
+- Delete a gallery entry to remove the saved copy. Separate downloads and provider links remain. Hosted users can erase synced wardrobe data from Profile. Billing and login records remain.
 
 ## Optional integrations
 
@@ -146,7 +146,7 @@ npm --prefix client run dev
 | --- | --- |
 | `npm --prefix client test` | Decisions, budget constraints and feedback ranking. |
 | `npm --prefix server test` | Consent rejection, upload reuse, single previews and comparisons against a local Clothsy stand-in. |
-| `npm --prefix server run smoke` | Chrome journeys across Studio, Shop, Planner, Wardrobe, Saved and Impact, including mobile layouts and simulated try-ons. Requires Chrome and the built site running on port 4000. |
+| `npm --prefix server run smoke` | Chrome journeys across Studio, Shop, Planner, Wardrobe, Saved and Impact, including mobile layouts and simulated try-ons. Requires Chrome locally and a built client. The test starts its own server. |
 
 Rebuild with `npm --prefix client run build` after client edits before testing the Express-served site. The automated tests do not require a paid generation or a Google login.
 
@@ -162,6 +162,17 @@ Rebuild with `npm --prefix client run build` after client edits before testing t
 
 ## Before public deployment
 
-This repository is a local prototype. Add authentication, per-customer spending limits and rate controls before exposing paid endpoints. Protect or disable the original shared-state and public upload routes. Review image permissions, provider retention and privacy disclosures before accepting customer photos.
+Local mode binds to loopback. Hosted mode requires PostgreSQL and [Supabase Auth](https://supabase.com/docs/guides/auth). Production startup rejects missing account configuration.
+
+1. Use [the environment template](server/.env.example). Set `NODE_ENV=production`, the HTTPS origin in `APP_URL`, a private PostgreSQL connection in `DATABASE_URL`, `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`. Enable email links and [Google login](https://supabase.com/docs/guides/auth/social-login/auth-google) with the app origin as the return URL. Google Calendar uses separate credentials.
+2. Run `npm --prefix server run migrate` with the target environment. Keep the styleloop schema outside public database APIs. Test backup restoration before accepting photos.
+3. Build and start as in Quick start or run `docker build -t styleloop .` from the repository root. The image runs from /app/server. Use `npm run migrate` as the container release command. Supply secrets at runtime. Serve port 4000 behind HTTPS and monitor `GET /api/health`. Configure `PROXY_HOPS` only for a known fixed proxy chain.
+4. Start with one replica. Calendar sessions, request limits and concurrent generation tracking use process memory. Allow long-running HTTP requests for provider polling. Move these controls to shared infrastructure before scaling horizontally.
+5. Set `DAILY_TRYONS` and `PRO_DAILY_TRYONS` to positive integers. Hosted defaults are 3 and 10 per database day. Comparisons reserve one unit per new garment. Retrying identical photos within one hour can reuse results or resume a submitted task. Expired jobs are removed periodically. A comparison can return one successful preview and one error.
+6. For optional payments, configure a recurring Stripe price and customer portal. Set `STRIPE_PRICE_ID`, `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. Register [signed webhooks](https://docs.stripe.com/webhooks) at `/api/billing/webhook` for customer.subscription.created, customer.subscription.updated and customer.subscription.deleted. Test checkout, cancellation, delayed delivery and quota changes in Stripe test mode. Garment purchases stay on retailer sites.
+7. Set `ADMIN_USER_ID` to a Supabase user UUID for seven-day generation and error counts in Profile. Configure external uptime and billing alerts. Keep photos, result links and tokens out of logs.
+8. Enable `RETAIL_SYNC=true` for price and availability refreshes with a 15-minute cache. Shop also accepts product links from the three supported retailers. Weather planning sends approximate coordinates to Open-Meteo when selected.
+
+GitHub Actions runs tests, a client build, a Chromium walkthrough and a container build. Before launch, test two separate hosted accounts, expired sessions, a consented adult preview, gallery deletion, subscription changes and recovery after an interrupted request. Review image rights, provider retention and privacy disclosures.
 
 Retailer photographs belong to their respective owners. Additional sample assets include [Fake Store API](https://fakestoreapi.com/products) garments and original AI-generated fashion imagery. The interface uses Lucide icons, DM Sans and Instrument Serif.
