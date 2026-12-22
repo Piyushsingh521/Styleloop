@@ -1,0 +1,23 @@
+name: Verify StyleLoop
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm --prefix client ci
+      - run: npm --prefix server ci
+      - run: npm --prefix client test
+      - run: npm --prefix server test
+      - run: npm --prefix client run build
+      - run: npx playwright install --with-deps chromium
+        working-directory: server
+      - run: npm --prefix server run smoke
+      - run: docker build -t styleloop:check .
+
