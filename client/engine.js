@@ -166,9 +166,10 @@ export function decide(text, state, ai = {}) {
         : tops.length
           ? ["Bottoms", "Dresses"]
           : ["Tops", "Knitwear", "Dresses"];
-  const shop = (kind === "Wedding" ? examples : products)
+  const shop = (kind === "Wedding" ? examples : state.inventory || products)
     .filter(
       (x) =>
+        x.available !== false &&
         !items.some((y) => y.src === x.src) &&
         match(x) &&
         needs.includes(x.category) &&

@@ -1,3 +1,4 @@
+import { retail } from "./catalog.js";
 import express from "express";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
@@ -71,6 +72,7 @@ app.use("/api", (req, res, next) =>
     ? next()
     : identify(req, res, next),
 );
+app.use("/api/retail", limit(20, true), retail);
 app.use("/api/tryon", limit(8, true), tryon);
 app.use("/api/studio/suggest", limit(12, true));
 app.use("/api/studio", express.json({ limit: "7mb" }), studio);

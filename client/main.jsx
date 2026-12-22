@@ -1,3 +1,5 @@
+import snapshot from "./products.json";
+import { api } from "./account";
 import { Follow, Week, Batch, ClosetTools } from "./extras";
 import { followUp } from "./stylePlan";
 import { usePair } from "./pair";
@@ -144,7 +146,27 @@ function App({ data }) {
       });
     } else commit({ ...s, items: [...items, ...seed.filter((x) => !x.price)] });
   }
-  const all = [...items, ...catalog];
+  const [inventory, prices] = useState(snapshot);
+  useEffect(() => {
+    const load = () =>
+      api("/api/retail")
+        .then(async (r) => {
+          if (r.ok) {
+            const fresh = await r.json();
+            prices(
+              snapshot.map((x) => ({
+                ...x,
+                ...fresh.find((y) => y.id === x.id),
+              })),
+            );
+          }
+        })
+        .catch(() => {});
+    load();
+    const refresh = setInterval(load, 900000);
+    return () => clearInterval(refresh);
+  }, []);
+  const all = [...items, ...inventory, ...catalog];
   function notify(t) {
     tell(t);
     clearTimeout(timer.current);
@@ -290,7 +312,7 @@ function App({ data }) {
       100,
     );
   }
-  const plan = answer && decide(answer.prompt, s, answer.ai);
+  const plan = answer && decide(answer.prompt, { ...s, inventory }, answer.ai);
   function favorite(x) {
     commit({
       ...s,
@@ -723,7 +745,9 @@ function App({ data }) {
             <Agenda rows={rows.slice(0, 3)} run={run} />
           </>
         )}
-        {tab === "Shop" && <Shop {...{ s, commit, open, fit, go }} />}
+        {tab === "Shop" && (
+          <Shop {...{ s, commit, open, fit, go, inventory }} />
+        )}
         {tab === "Wardrobe" && (
           <>
             <div className="between">
@@ -814,7 +838,7 @@ function App({ data }) {
         {tab === "Saved" && (
           <>
             <h1>Saved looks</h1>
-            <Gallery {...{ s, commit, open, fit, go }} />
+            <Gallery {...{ s, commit, open, fit, go, inventory }} />
             <p>Rate your outfits to shape the next suggestions.</p>
             <div className="cards my-6">
               {looks.map((l, i) =>
@@ -910,6 +934,7 @@ function App({ data }) {
                 compare: modal.compare,
                 second: modal.second,
                 scope: modal.scope,
+                inventory,
                 refresh,
                 cfg,
                 commit,

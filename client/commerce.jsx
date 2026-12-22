@@ -1,3 +1,4 @@
+import { Lookup } from "./lookup";
 import { evaluatePurchase } from "./stylePlan";
 import { usePair } from "./pair";
 import React, { useState, useEffect } from "react";
@@ -43,6 +44,7 @@ function Wish({ x, s, commit }) {
       onClick={() =>
         commit({
           ...s,
+          watch: { ...s.watch, [x.id]: x.price },
           wishes: saved ? ids.filter((id) => id !== x.id) : [x.id, ...ids],
         })
       }
@@ -73,8 +75,14 @@ export function Products({ list, s, commit, open, fit, selection }) {
           <button className="caption" onClick={() => open({ product: x })}>
             <small>{x.brand}</small>
             <b>{money(x)}</b>
-            <strong>{x.name}</strong>
-            <p>{x.color}</p>
+            <strong>
+              {x.name}
+              {s.watch?.[x.id] > x.price && x.checked ? " · Price dropped" : ""}
+            </strong>
+            <p>
+              {x.color} ·{" "}
+              {x.checked ? (x.available ? "Checked" : "Sold out") : "Snapshot"}
+            </p>
           </button>
         </article>
       ))}
@@ -82,6 +90,7 @@ export function Products({ list, s, commit, open, fit, selection }) {
   );
 }
 export function Shop(props) {
+  const products = props.inventory;
   const [cat, C] = useState("All"),
     [q, Q] = useState(""),
     [brand, B] = useState(""),
@@ -135,6 +144,7 @@ export function Shop(props) {
           </button>
         </div>
       </div>
+      <Lookup {...props} products={products} />
       <div className="between shopTools">
         <div className="actions">
           {["All", ...new Set(products.map((x) => x.category))].map((v) => (
@@ -211,8 +221,9 @@ export function Shop(props) {
         </div>
       )}
       <p className="mt-5">
-        Prices in USD and sizes reflect a catalog snapshot. Check current
-        availability and complete checkout at the retailer.
+        Prices in USD. Checked listings update at most every 15 minutes. Other
+        listings use the catalog snapshot. Check current availability and
+        complete checkout at the retailer.
       </p>
     </div>
   );
@@ -233,7 +244,12 @@ export function Product({ x, s, commit, fit }) {
         <b>
           {money(x)} · {x.color}
         </b>
-        <p>Listed sizes</p>
+        <p>
+          {x.checked
+            ? "Checked " + new Date(x.checked).toLocaleTimeString()
+            : "Catalog snapshot"}{" "}
+          · {x.available === false ? "Sold out" : "Listed sizes"}
+        </p>
         <div className="actions">
           {x.sizes.map((v) => (
             <span key={v}>{v}</span>
@@ -490,7 +506,7 @@ export function Gallery(props) {
       }
     }
   }
-  const wishes = products.filter((x) => props.s.wishes?.includes(x.id));
+  const wishes = props.inventory.filter((x) => props.s.wishes?.includes(x.id));
   return (
     <>
       <h2>Try-on gallery</h2>

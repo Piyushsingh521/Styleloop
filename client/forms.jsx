@@ -255,6 +255,7 @@ export function Fit({
   compare = false,
   second = null,
   scope = null,
+  inventory = [],
   refresh,
   cfg,
   commit,
@@ -269,15 +270,17 @@ export function Fit({
   );
   const list = scope || [
     ...s.items,
-    ...catalog.filter(
-      (x) =>
-        x.id === first.id ||
-        x.id === second?.id ||
-        (x.url &&
-          !s.items.some((y) => y.src === x.src) &&
-          x.price >= +s.profile.Min &&
-          x.price <= +s.profile.Max),
-    ),
+    ...catalog
+      .map((x) => inventory.find((y) => y.id === x.id) || x)
+      .filter(
+        (x) =>
+          x.id === first.id ||
+          x.id === second?.id ||
+          (x.url &&
+            !s.items.some((y) => y.src === x.src) &&
+            x.price >= +s.profile.Min &&
+            x.price <= +s.profile.Max),
+      ),
   ];
   const [stage, progress] = useState(""),
     [outputs, labels] = useState([]),
