@@ -23,4 +23,5 @@ CREATE TABLE IF NOT EXISTS styleloop.subscriptions (
 CREATE TABLE IF NOT EXISTS styleloop.metrics (
  day date NOT NULL DEFAULT CURRENT_DATE, event text NOT NULL, count integer DEFAULT 1, PRIMARY KEY(day,event)
 );
+CREATE INDEX IF NOT EXISTS jobs_created ON styleloop.jobs(created);
 COMMIT;

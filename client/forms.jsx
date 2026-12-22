@@ -699,6 +699,12 @@ export function Fit({
                   this photo, have rights to the images and consent to Clothsy
                   processing them.
                 </label>
+                {cfg.resumeOnly && (
+                  <p role="status">
+                    No new previews available. Use the same photo and garment to
+                    recover a recent preview.
+                  </p>
+                )}
                 {comparing && !b && (
                   <p>Select a different second piece to compare.</p>
                 )}

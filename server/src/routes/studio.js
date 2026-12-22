@@ -1,3 +1,4 @@
+import { query } from "../db.js";
 import { usage } from "../jobs.js";
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
@@ -33,13 +34,22 @@ r.get("/", async (req, res) => {
     ? await usage(req.owner).catch(() => ({ remaining: 0 }))
     : null;
   const remaining = Math.min(credits, quota?.remaining || 0);
+  const [recent] =
+    env.clothsyApiKey && remaining < 2
+      ? await query(
+          "SELECT count(*)::int AS n FROM styleloop.jobs WHERE owner=$1 AND created>now()-interval '1 hour'",
+          [req.owner],
+        ).catch(() => [])
+      : [];
+  const reusable = recent?.n || 0;
   res.json({
+    resumeOnly: remaining === 0 && reusable > 0,
     google,
     quota,
     connected: !!session(req)?.token,
     ai: !!env.geminiApiKey,
-    live: remaining > 0,
-    compare: remaining >= 2,
+    live: remaining + reusable > 0,
+    compare: remaining + reusable >= 2,
   });
 });
 r.post("/connect", (req, res) => {

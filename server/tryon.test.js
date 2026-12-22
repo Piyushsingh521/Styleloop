@@ -71,6 +71,11 @@ test("consent, single and comparison with a local Clothsy stand-in", async (t) =
   assert.ok((await single.json()).resultUrl);
   const { left, right } = await pair.json();
   assert.notEqual(left.resultUrl, right.resultUrl);
+  const { query } = await import("./src/db.js");
+  await query("UPDATE styleloop.usage SET units=50 WHERE owner='local'");
+  const recovery = await (await fetch(base + "/api/studio")).json();
+  assert.ok(recovery.resumeOnly && recovery.compare);
+  await query("UPDATE styleloop.usage SET units=2 WHERE owner='local'");
   const retry = await (await run(true, true)).json();
   assert.equal(retry.left.taskId, left.taskId);
   assert.equal(uploads, 4);
