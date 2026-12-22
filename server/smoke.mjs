@@ -1,6 +1,10 @@
 // Run against the running local site in a fresh, isolated Chrome context.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import app from "./src/app.js";
+import { once } from "node:events";
+const server = app.listen(0, "127.0.0.1");
+await once(server, "listening");
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   const p = await browser.newPage();
@@ -12,13 +16,24 @@ try {
     assert.ok((await p.locator(selector).innerText()).includes(text), text);
   await p.route("**/api/studio", (r) => r.fulfill({ json: { live: false } }));
   await p.route("**/api/tryon**", (r) => r.abort());
-  await p.goto("http://localhost:4000");
+  await p.goto("http://127.0.0.1:" + server.address().port);
   await hit("Open fitting room");
   await assertText("dialog", "Photo try-on is currently unavailable");
   assert.equal(await p.locator("dialog input[type=file]").count(), 0);
   await p.click(".close");
   await hit("Shop");
   assert.equal(await p.locator(".shopGrid article").count(), 17);
+  const search = p.locator(".find input");
+  for (const term of ["missingzzz", "Tennis Dress"]) {
+    await search.fill(term);
+    assert.ok(await p.getByText("Compare 0/2").isDisabled());
+  }
+  await search.fill("");
+  await p.locator(".comparePick").first().click();
+  await p.locator(".comparePick").nth(1).click();
+  await hit("Compare 2/2");
+  assert.equal(await p.locator("dialog figure img").count(), 2);
+  await p.click(".close");
   await p.selectOption('[aria-label="Brand"]', "Everlane");
   assert.equal(await p.locator(".shopGrid article").count(), 6);
   await p.locator(".shopPic .love").first().click();
@@ -116,7 +131,11 @@ try {
   await p.getByText("Try on now", { exact: true }).waitFor();
   await hit("Try on now");
   await hit("Compare 2 pieces");
+  assert.ok(await p.locator("dialog form .primary").isDisabled());
   await p.locator("dialog select").last().selectOption("4");
+  await hit("Try on 1 piece");
+  await hit("Compare 2 pieces");
+  assert.equal(await p.locator("dialog select").last().inputValue(), "4");
   await p.setInputFiles("dialog input[type=file]", "public/img/4.png");
   await p.check("dialog input[type=checkbox]");
   await hit("Try on 2 pieces");
@@ -137,4 +156,5 @@ try {
   );
 } finally {
   await browser.close();
+  server.close();
 }

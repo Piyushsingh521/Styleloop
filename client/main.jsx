@@ -1,3 +1,4 @@
+import { usePair } from "./pair";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import { get, set } from "idb-keyval";
@@ -165,8 +166,8 @@ function App({ data }) {
     filter("All");
     stars(false);
   }
-  function fit(x, compare = false, second = null) {
-    if (x) open({ first: x, compare, second });
+  function fit(x, compare = false, second = null, scope = null) {
+    if (x) open({ first: x, compare, second, scope });
     else notify("Add a piece to your wardrobe first.");
   }
   async function sync() {
@@ -410,12 +411,14 @@ function App({ data }) {
   if (sort === "Least worn")
     shown.sort((a, b) => (a.wears || 0) - (b.wears || 0));
   if (sort === "Name") shown.sort((a, b) => a.name.localeCompare(b.name));
+  const selection = usePair(tab === "Wardrobe" ? shown : [], fit);
   function grid(list) {
     return (
       <div className="products">
         {list.map((x) => (
           <article key={x.id}>
             <div className="photo">
+              {tab === "Wardrobe" && selection.toggle(x)}
               <button aria-label={"Try " + x.name} onClick={() => fit(x)}>
                 <img src={x.src} alt={x.name} />
               </button>
@@ -670,20 +673,7 @@ function App({ data }) {
             <div className="between">
               <h1>My wardrobe</h1>
               <div className="actions">
-                <button
-                  className="pill"
-                  onClick={() => {
-                    const first = shown[0] || items[0] || catalog[0];
-                    const second =
-                      shown.find((x) => x.id !== first.id) ||
-                      items.find((x) => x.id !== first.id) ||
-                      catalog.find((x) => x.id !== first.id);
-                    fit(first, true, second);
-                  }}
-                >
-                  <ScanLine />
-                  Compare 2 pieces
-                </button>
+                {selection.control}
                 {add}
               </div>
             </div>
@@ -858,6 +848,7 @@ function App({ data }) {
                 first: modal.first,
                 compare: modal.compare,
                 second: modal.second,
+                scope: modal.scope,
                 cfg,
                 commit,
                 lock,

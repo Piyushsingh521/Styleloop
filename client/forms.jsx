@@ -227,6 +227,7 @@ export function Fit({
   first,
   compare = false,
   second = null,
+  scope = null,
   cfg,
   commit,
   lock,
@@ -238,7 +239,7 @@ export function Fit({
     },
     [photoUrl],
   );
-  const list = [
+  const list = scope || [
     ...s.items,
     ...catalog.filter(
       (x) =>
@@ -260,7 +261,7 @@ export function Fit({
     [images, show] = useState([]),
     [detail, zoom] = useState(true),
     [original, portrait] = useState(null);
-  const chosen = [a, b]
+  const chosen = [a, comparing ? b : null]
     .filter(Boolean)
     .map((id) => list.find((x) => x.id === id));
   useEffect(() => {
@@ -279,7 +280,7 @@ export function Fit({
   }
   function setMode(nextCompare) {
     if (nextCompare === comparing) return;
-    if (!nextCompare) B("");
+    err("");
     portrait(null);
     zoom(true);
     show([]);
@@ -287,6 +288,8 @@ export function Fit({
   }
   async function generate(e) {
     e.preventDefault();
+    if (comparing && (!b || a === b))
+      return err("Choose two different garments.");
     const form = e.currentTarget,
       file = form.photo.files[0];
     if (!valid(file)) return err("Use a JPEG or PNG up to 4 MB.");
@@ -364,15 +367,15 @@ export function Fit({
   return (
     <fieldset disabled={busy} className="fit">
       <section>
-        <h2>Wardrobe</h2>
-        {!s.items.length && (
+        <h2>{scope ? "Your selection" : "Wardrobe"}</h2>
+        {!scope && !s.items.length && (
           <p>
             Your wardrobe is empty. Select a shop piece from the fitting room
             menu.
           </p>
         )}
         <div className="grid grid-cols-2 gap-3">
-          {s.items.map((x) => (
+          {(scope || s.items).map((x) => (
             <button
               key={x.id}
               className={"pick " + (a === x.id ? "selected" : "")}
@@ -466,7 +469,11 @@ export function Fit({
                           .filter((x) => !i || x.id !== a)
                           .map((x) => (
                             <option value={x.id} key={x.id}>
-                              {x.url ? x.brand + " · " : x.price ? "Sample · " : ""}
+                              {x.url
+                                ? x.brand + " · "
+                                : x.price
+                                  ? "Sample · "
+                                  : ""}
                               {x.name}
                             </option>
                           ))}
@@ -485,7 +492,12 @@ export function Fit({
                       </p>
                     </div>
                     {x.url && (
-                      <a className="pill" target="_blank" rel="noreferrer" href={x.url}>
+                      <a
+                        className="pill"
+                        target="_blank"
+                        rel="noreferrer"
+                        href={x.url}
+                      >
                         Shop
                       </a>
                     )}
@@ -497,7 +509,9 @@ export function Fit({
                           commit({
                             ...s,
                             items: s.items.map((y) =>
-                              y.id === x.id ? { ...y, favorite: !y.favorite } : y,
+                              y.id === x.id
+                                ? { ...y, favorite: !y.favorite }
+                                : y,
                             ),
                           })
                         }
@@ -580,11 +594,14 @@ export function Fit({
                       const ok = valid(selected);
                       setPhotoUrl(ok ? URL.createObjectURL(selected) : "");
                       err(
-                        selected && !ok ? "Choose a JPEG or PNG up to 4 MB." : "",
+                        selected && !ok
+                          ? "Choose a JPEG or PNG up to 4 MB."
+                          : "",
                       );
                       if (!ok) e.target.value = "";
-                      e.target.form.querySelector("input[type=checkbox]").checked =
-                        false;
+                      e.target.form.querySelector(
+                        "input[type=checkbox]",
+                      ).checked = false;
                     }}
                   />
                 </label>
@@ -619,25 +636,30 @@ export function Fit({
                     for 24 hours.
                   </p>
                 )}
-                <label key={a + ":" + b} className="consent">
-                  <input type="checkbox" required />I am 18 or older, alone in this
-                  photo, have rights to the images and consent to Clothsy processing
-                  them.
+                <label key={a + ":" + (comparing ? b : "")} className="consent">
+                  <input type="checkbox" required />I am 18 or older, alone in
+                  this photo, have rights to the images and consent to Clothsy
+                  processing them.
                 </label>
-                {b && cfg.compare === false && (
+                {comparing && !b && (
+                  <p>Select a different second piece to compare.</p>
+                )}
+                {comparing && cfg.compare === false && (
                   <p>
                     Two previews are unavailable right now. Choose one piece to
                     continue.
                   </p>
                 )}
                 <button
-                  disabled={!!b && cfg.compare === false}
+                  disabled={
+                    comparing && (!b || a === b || cfg.compare === false)
+                  }
                   className="primary w-full"
                 >
                   <Sparkles />
                   {busy
                     ? "Generating…"
-                    : b
+                    : comparing
                       ? "Try on 2 pieces"
                       : "Try on this piece"}
                 </button>

@@ -1,3 +1,4 @@
+import { usePair } from "./pair";
 import React, { useState, useEffect } from "react";
 import {
   Heart,
@@ -49,7 +50,7 @@ function Wish({ x, s, commit }) {
     </button>
   );
 }
-export function Products({ list, s, commit, open, fit }) {
+export function Products({ list, s, commit, open, fit, selection }) {
   return (
     <div className="shopGrid">
       {list.map((x) => (
@@ -62,6 +63,7 @@ export function Products({ list, s, commit, open, fit }) {
               <img src={x.src} alt={x.name} loading="lazy" />
             </button>
             <Wish {...{ x, s, commit }} />
+            {selection?.toggle(x)}
             <button className="quick" onClick={() => fit(x)}>
               <ScanLine />
               Try on
@@ -99,6 +101,7 @@ export function Shop(props) {
   );
   if (sort !== "Featured")
     list.sort((a, b) => (a.price - b.price) * (sort === "Price ↑" ? 1 : -1));
+  const selection = usePair(list, props.fit);
   function reset() {
     C("All");
     Q("");
@@ -124,19 +127,7 @@ export function Shop(props) {
           </p>
         </div>
         <div className="actions">
-          <button
-            className="pill"
-            onClick={() => {
-              const first = list[0] || products[0];
-              const second =
-                list.find((x) => x.id !== first.id) ||
-                products.find((x) => x.id !== first.id);
-              props.fit(first, true, second);
-            }}
-          >
-            <ScanLine />
-            Compare 2 pieces
-          </button>
+          {selection.control}
           <button className="pill" onClick={() => props.go("Saved")}>
             <Heart />
             Wishlist · {props.s.wishes?.length || 0}
@@ -209,7 +200,7 @@ export function Shop(props) {
           </select>
         </div>
       </div>
-      <Products list={list} {...props} />
+      <Products selection={selection} list={list} {...props} />
       {!list.length && (
         <div className="box">
           <h2>No matches</h2>
