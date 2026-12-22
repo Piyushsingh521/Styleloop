@@ -121,6 +121,15 @@ The [account check](https://clothsyai.fabricvton.com/docs/api/endpoints/account)
 
 ## Optional integrations
 
+### Connect the Gemini stylist
+
+1. Create a key in [Google AI Studio](https://aistudio.google.com/apikey). Keep it out of chat, client code and Git.
+2. On Windows, run `npm --prefix server run gemini:setup` from the repository root. Paste the key into the masked window and choose **Verify and save**. This sends one short sample prompt to Google and can use billable quota. After verification the helper saves the key in the ignored `server/.env` file.
+3. On other platforms, set `GEMINI_API_KEY` in `server/.env` and run `npm --prefix server run gemini:check` for the same sample test. Restart Express if you change the model or a process-level key.
+4. Refresh StyleLoop and open **Ask stylist**. Try “What could I wear for an interview?” and follow up with “Skip the jacket.” Each response identifies its source. If Gemini is unavailable, local wardrobe suggestions remain available.
+
+### Provider settings
+
 Configure these in `server/.env` and restart Express. Each integration works independently.
 
 | Service | Settings | Behavior |

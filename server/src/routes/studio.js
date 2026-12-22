@@ -158,7 +158,9 @@ r.get("/events", async (req, res) => {
 });
 r.post("/suggest", async (req, res) => {
   if (!env.geminiApiKey) return res.sendStatus(503);
-  const { image, context } = req.body;
+  const { image, context } = req.body || {};
+  if (image ? typeof image !== "string" : typeof context?.prompt !== "string")
+    return res.sendStatus(400);
   const parts = [];
   if (image) {
     const m = image.match(/^data:image\/(jpeg|png);base64,([A-Za-z0-9+/=]+)$/);
@@ -172,13 +174,15 @@ r.post("/suggest", async (req, res) => {
   } else
     parts.push({
       text:
-        "Return JSON with occasion (Work, Party, Travel, Casual or Wedding), ids (ranked array of up to 3 matching closet item IDs), tip (one concrete sentence using their preferences). User data: " +
+        (context?.chat
+          ? "You are StyleLoop’s personal stylist. Return JSON with occasion (a key from outfits), choice (zero-based index in that occasion's options), tip and reply (strings). Answer the latest question conversationally in up to three sentences, respecting previous messages and budget. Recommend only garments from the chosen option. Use their exact names. Clearly identify purchases. If no option fits, explain the gap and set choice to 0. User data: "
+          : "Return JSON with occasion (Work, Party, Travel, Casual or Wedding), ids (ranked array of up to 3 matching closet item IDs), tip (one concrete sentence using their preferences). User data: ") +
         JSON.stringify(context)?.slice(0, 30000),
     });
   try {
     const data = await json(
       "https://generativelanguage.googleapis.com/v1beta/models/" +
-        (process.env.GEMINI_MODEL || "gemini-2.5-flash") +
+        encodeURIComponent(env.geminiModel) +
         ":generateContent",
       {
         method: "POST",
@@ -192,7 +196,10 @@ r.post("/suggest", async (req, res) => {
         }),
       },
     );
-    res.json(JSON.parse(data.candidates[0].content.parts[0].text));
+    const response = JSON.parse(data.candidates[0].content.parts[0].text);
+    if (!response || typeof response !== "object" || Array.isArray(response))
+      throw Error("Invalid suggestion");
+    res.json(response);
   } catch {
     res.sendStatus(502);
   }

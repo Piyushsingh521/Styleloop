@@ -1,0 +1,121 @@
+.askStyle {
+  position: fixed;
+  right: clamp(12px, 3vw, 42px);
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 6;
+  background: var(--wine);
+  color: white;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 40px;
+  padding: 13px 19px;
+  font-weight: 600;
+  box-shadow: 0 5px 25px #42162930;
+}
+.askStyle:hover {
+  background: var(--ink);
+}
+.styleChat {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 76dvh;
+}
+.styleChat [role="log"] {
+  overflow: auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding-right: 5px;
+}
+.styleChat [role="log"] > * {
+  flex-shrink: 0;
+}
+.styleChat [role="log"] p {
+  padding: 13px 16px;
+  border-radius: 16px 16px 16px 3px;
+  background: #f7f4f1;
+  font-size: 15px;
+  max-width: 92%;
+  overflow-wrap: anywhere;
+}
+.styleChat [role="log"] .mine {
+  align-self: flex-end;
+  background: var(--pink);
+  border-radius: 16px 16px 3px 16px;
+}
+.styleChat span {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.chatPieces,
+.chatIdeas,
+.styleChat form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chatPieces {
+  width: 100%;
+  align-items: start;
+}
+.chatPieces figure {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.chatPieces img {
+  width: 100%;
+  height: 90px;
+  object-fit: contain;
+  background: #faf8f6;
+  border-radius: 12px;
+}
+.chatIdeas {
+  flex-wrap: wrap;
+}
+.chatIdeas button {
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  padding: 7px 11px;
+  font-size: 13px;
+  color: var(--wine);
+}
+.chatIdeas button:hover {
+  background: var(--pink);
+}
+.styleChat form {
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  padding: 5px 5px 5px 16px;
+}
+.styleChat input {
+  min-width: 0;
+  flex: 1;
+  font-size: 16px;
+}
+.styleChat form button {
+  padding: 10px;
+  border-radius: 50%;
+}
+body:has(.askStyle) footer {
+  padding-bottom: 90px;
+}
+@media (max-width: 600px) {
+  .askStyle {
+    font-size: 13px;
+    padding: 10px 13px;
+  }
+  .styleChat {
+    gap: 10px;
+  }
+  .styleChat h2 {
+    font-size: 30px;
+  }
+}

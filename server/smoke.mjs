@@ -20,6 +20,15 @@ try {
   await p.route("**/api/studio", (r) => r.fulfill({ json: { live: false } }));
   await p.route("**/api/tryon**", (r) => r.abort());
   await p.goto("http://127.0.0.1:" + server.address().port);
+  await hit("Ask stylist");
+  const message = p.getByLabel("Message the style assistant");
+  await message.fill("Style me for an interview");
+  await message.press("Enter");
+  await p.waitForSelector(".chatPieces img");
+  await hit("Try blue");
+  await p.locator(".styleChat .mine").nth(1).waitFor();
+  await p.locator(".styleChat").getByText("Start over").click();
+  await p.click(".close");
   await hit("Open fitting room");
   await assertText("dialog", "Photo try-on is currently unavailable");
   assert.equal(await p.locator("dialog input[type=file]").count(), 0);

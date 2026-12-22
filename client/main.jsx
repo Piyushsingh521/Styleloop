@@ -1,3 +1,4 @@
+import { Assistant } from "./assistant";
 import snapshot from "./products.json";
 import { api } from "./account";
 import { Follow, Week, Batch, ClosetTools } from "./extras";
@@ -289,7 +290,7 @@ function App({ data }) {
       } catch {}
     }
   }, [s, now]);
-  async function run(prompt, follow = false) {
+  async function run(prompt, follow = false, chat = false) {
     const history = follow ? answer?.history || [] : [];
     const message = prompt.trim();
     if (!message) return;
@@ -298,25 +299,68 @@ function App({ data }) {
       return notify("Describe an occasion or choose a suggestion.");
     const seq = ++analysis.current;
     type(prompt);
-    go("Studio");
+    if (!chat) go("Studio");
     wait(true);
-    result(null);
+    if (!chat) result(null);
     let ai = {};
     if (cfg.ai)
       try {
         ai = await request("/suggest", {
           context: {
+            chat,
             prompt,
             history,
             profile,
-            items: items.map(({ src, ...x }) => x),
+            ...(chat
+              ? {
+                  outfits: Object.fromEntries(
+                    Object.keys(dress).map((occasion) => {
+                      const { action, options } = decide(
+                        prompt,
+                        { ...s, inventory },
+                        { occasion },
+                      );
+                      return [
+                        occasion,
+                        {
+                          action,
+                          options: options.map((group) =>
+                            group.map(({ name, color, price }) => ({
+                              name,
+                              color,
+                              price,
+                            })),
+                          ),
+                        },
+                      ];
+                    }),
+                  ),
+                }
+              : {
+                  items: items
+                    .filter((x) => !x.laundry)
+                    .map(({ src, ...x }) => x),
+                }),
           },
         });
+        if (chat) ai = { ...ai, ids: [], choice: ai.choice ?? 0 };
       } catch {
         notify("Here are ideas based on your wardrobe.");
       }
     if (seq !== analysis.current) return;
-    const suggestion = decide(prompt, s, ai);
+    const suggestion = decide(prompt, { ...s, inventory }, ai);
+    const generated = typeof ai.reply === "string" && ai.reply.trim();
+    const outfit = suggestion.options[0]?.map((x) => x.name).join(" + ");
+    const fallback = [
+      suggestion.reason,
+      outfit &&
+        (suggestion.action === "Purchase" ? "Consider " : "Try ") +
+          outfit +
+          ".",
+      suggestion.tip,
+    ]
+      .filter(Boolean)
+      .join(" ");
     result({
       prompt,
       ai,
@@ -324,11 +368,16 @@ function App({ data }) {
         ...history,
         {
           prompt: message,
-          reply: suggestion.reason + " " + (suggestion.tip || ""),
+          reply: generated || fallback,
+          source:
+            generated || suggestion.tip
+              ? "Gemini"
+              : "Local wardrobe suggestions",
         },
       ].slice(-6),
     });
     wait(false);
+    if (chat) return;
     setTimeout(
       () =>
         document
@@ -940,9 +989,37 @@ function App({ data }) {
           {profileBtn}
         </footer>
       </main>
+      {!modal && (
+        <button
+          className="askStyle"
+          aria-haspopup="dialog"
+          onClick={() => open("assistant")}
+        >
+          <Sparkles />
+          Ask stylist
+        </button>
+      )}
       {modal && (
         <Modal close={close} wide={!!modal.first || !!modal.product}>
-          {modal.product ? (
+          {modal === "assistant" ? (
+            <Assistant
+              {...{ answer, plan, thinking }}
+              ai={cfg.ai}
+              ask={(message) => run(message, true, true)}
+              reset={() => {
+                result(null);
+                type("");
+              }}
+              view={() => {
+                go("Studio");
+                requestAnimationFrame(() =>
+                  document
+                    .getElementById("verdict")
+                    ?.scrollIntoView({ block: "start" }),
+                );
+              }}
+            />
+          ) : modal.product ? (
             <Product x={modal.product} {...{ s, commit, fit }} />
           ) : modal.entry ? (
             <SavedPreview entry={modal.entry} />

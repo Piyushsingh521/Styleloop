@@ -9,6 +9,8 @@
     "start": "node src/server.js",
     "test": "node --test",
     "smoke": "node smoke.mjs",
+    "gemini:setup": "powershell.exe -NoProfile -File ./setup-gemini.ps1",
+    "gemini:check": "node setup-gemini.mjs --check",
     "clothsy:setup": "powershell.exe -NoProfile -File ./setup-clothsy.ps1",
     "clothsy:check": "node setup-clothsy.mjs --check"
   },

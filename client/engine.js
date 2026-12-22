@@ -188,6 +188,13 @@ export function decide(text, state, ai = {}) {
             : [tops[0] || bottoms[0], layers[0]].filter(Boolean)),
         ])
     : outfits.slice(0, 3);
+  // Chat chooses among complete, eligible outfits. Keep its preview first.
+  if (
+    Number.isInteger(ai.choice) &&
+    ai.choice > 0 &&
+    ai.choice < options.length
+  )
+    options.unshift(...options.splice(ai.choice, 1));
   const reason =
     purchase && max < +p.Min
       ? "Your request is below your profile minimum. Lower it to see available pieces."

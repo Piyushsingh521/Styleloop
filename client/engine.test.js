@@ -56,3 +56,10 @@ test("stylist follows a request and excludes laundry", () => {
     "Rewear first",
   );
 });
+
+test("chat previews the chosen outfit and ignores invalid choices", () => {
+  const base = decide("interview", state).options;
+  const chosen = decide("interview", state, { occasion: "Work", choice: 1 });
+  assert.deepEqual(chosen.options[0], base[1]);
+  assert.deepEqual(decide("interview", state, { choice: 99 }).options, base);
+});

@@ -1,8 +1,8 @@
 import { hosted, query } from "./db.js";
 import app from "./app.js";
-import { env, watchClothsyKey } from "./config/env.js";
+import { env, watchProviderKeys } from "./config/env.js";
 
-watchClothsyKey();
+watchProviderKeys();
 if (hosted) {
   const cleanup = () =>
     query(
