@@ -172,12 +172,37 @@ function App({ data }) {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => tell(""), 4000);
   }
-  function commit(next) {
+  function write(next) {
     latest.current = next;
     update(next);
-    persist(next).catch((e) =>
+    return persist(next);
+  }
+  function commit(next) {
+    write(next).catch((e) =>
       notify(e.message || "Storage full. Changes could not be saved."),
     );
+  }
+  async function savePiece(next) {
+    const previous = latest.current;
+    const warn = (event) => {
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    lock(true);
+    window.addEventListener("beforeunload", warn);
+    try {
+      await write(next);
+      open(null);
+    } catch (error) {
+      if (latest.current === next) {
+        latest.current = previous;
+        update(previous);
+      }
+      throw error;
+    } finally {
+      window.removeEventListener("beforeunload", warn);
+      lock(false);
+    }
   }
   function close() {
     if (!locked) open(null);
@@ -1005,7 +1030,7 @@ function App({ data }) {
               <button className="primary mt-5">Confirm savings</button>
             </form>
           ) : (
-            <Editor {...{ s, item: modal.item, cfg, commit, close }} />
+            <Editor {...{ s, item: modal.item, cfg, savePiece }} />
           )}
         </Modal>
       )}

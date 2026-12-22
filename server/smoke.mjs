@@ -93,17 +93,37 @@ try {
   await p.setInputFiles("dialog input[type=file]", "public/img/4.png");
   await p.waitForSelector(".drop img");
   await hit("Save piece");
+  const editorClosed = () => p.locator("dialog").waitFor({ state: "detached" });
+  await editorClosed();
   await p.locator(".edit").first().click();
-  await p
-    .locator("dialog input[type=text],dialog input:not([type])")
-    .first()
-    .fill("New knit");
+  const name = p.getByRole("textbox", { name: "name", exact: true });
+  await name.fill("New knit");
+  // Abort one real IndexedDB write. The editor must keep the draft for retry.
+  await p.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      const request = put.apply(this, args);
+      if (args[1] === "styleloop-v2") {
+        IDBObjectStore.prototype.put = put;
+        this.transaction.abort();
+      }
+      return request;
+    };
+  });
   await hit("Save piece");
+  await assertText("dialog", "Changes could not be saved");
+  assert.equal(await name.inputValue(), "New knit");
+  await hit("Save piece");
+  await editorClosed();
   await p.reload();
   await assertText(".products", "New knit");
   await p.locator(".edit").first().click();
   p.once("dialog", (d) => d.accept());
   await hit("Delete");
+  await editorClosed();
+  await p.reload();
+  await p.waitForSelector(".products .edit");
+  assert.equal(await p.locator(".products").getByText("New knit").count(), 0);
   await p.setViewportSize({ width: 390, height: 844 });
   for (const t of [
     "Studio",

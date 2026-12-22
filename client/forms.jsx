@@ -88,10 +88,23 @@ export function Profile({ s, commit, close }) {
 }
 const valid = (f) =>
   f && ["image/png", "image/jpeg"].includes(f.type) && f.size <= 4194304;
-export function Editor({ item, s, commit, close, cfg }) {
+export function Editor({ item, s, savePiece, cfg }) {
   const [v, set] = useState(item || { ...guess(""), id: crypto.randomUUID() }),
     [msg, status] = useState(""),
     [busy, lock] = useState(false);
+  const [saving, setSaving] = useState(false);
+  async function save(next) {
+    if (busy || saving) return;
+    setSaving(true);
+    try {
+      await savePiece(next);
+    } catch (error) {
+      status(
+        "Changes could not be saved. " + (error?.message || "Please try again."),
+      );
+      setSaving(false);
+    }
+  }
   async function upload(f) {
     if (!valid(f)) return status("Use a JPEG or PNG up to 4 MB.");
     lock(true);
@@ -140,13 +153,12 @@ export function Editor({ item, s, commit, close, cfg }) {
             return status("Add a photo and a name.");
           if (s.items.some((x) => x.id !== v.id && x.src === v.src))
             return status("That photo is already in your wardrobe.");
-          commit({
+          save({
             ...s,
             items: item
               ? s.items.map((x) => (x.id === item.id ? v : x))
               : [v, ...s.items],
           });
-          close();
         }}
       >
         <label className="drop">
@@ -160,12 +172,14 @@ export function Editor({ item, s, commit, close, cfg }) {
             hidden
             type="file"
             accept="image/jpeg,image/png"
-            disabled={busy}
+            disabled={busy || saving}
             onChange={(e) => upload(e.target.files[0])}
           />
         </label>
-        <p role="status">{busy ? "Reading photo…" : msg}</p>
-        <fieldset disabled={busy} className="fields">
+        <p role="status">
+          {saving ? "Saving changes…" : busy ? "Reading photo…" : msg}
+        </p>
+        <fieldset disabled={busy || saving} className="fields">
           {[
             "name",
             "category",
@@ -228,12 +242,11 @@ export function Editor({ item, s, commit, close, cfg }) {
                     "Delete this garment? Looks using it will be removed.",
                   )
                 ) {
-                  commit({
+                  save({
                     ...s,
                     items: s.items.filter((x) => x.id !== v.id),
                     looks: s.looks.filter((x) => !x.ids.includes(v.id)),
                   });
-                  close();
                 }
               }}
             >
