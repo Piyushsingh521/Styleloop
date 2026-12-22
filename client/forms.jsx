@@ -232,6 +232,7 @@ export function Fit({
   compare = false,
   second = null,
   scope = null,
+  refresh,
   cfg,
   commit,
   lock,
@@ -255,6 +256,9 @@ export function Fit({
           x.price <= +s.profile.Max),
     ),
   ];
+  const [stage, progress] = useState(""),
+    [outputs, labels] = useState([]),
+    [partial, warn] = useState("");
   const [a, A] = useState(first.id),
     [b, B] = useState(
       compare && second && second.id !== first.id ? second.id : "",
@@ -298,6 +302,7 @@ export function Fit({
       file = form.photo.files[0];
     if (!valid(file)) return err("Use a JPEG or PNG up to 4 MB.");
     err("");
+    progress("Preparing photos…");
     setBusy(true);
     lock(true);
     try {
@@ -340,14 +345,19 @@ export function Fit({
           );
           data.append("title" + i, x.name);
         }
+        progress("Sending photos and waiting for Clothsy…");
         const r = await api(
           "/api/tryon" + (missing.length === 2 ? "/compare" : ""),
           { method: "POST", body: data },
         );
         const result = await r.json();
-        if (!r.ok) throw Error(result.error);
+        if (!r.ok) {
+          err(result.error || "Try again later.");
+          return;
+        }
         (missing.length === 2 ? [result.left, result.right] : [result]).forEach(
           (v, i) =>
+            !v.error &&
             cache.set(keys[chosen.indexOf(missing[i])], {
               url: v.imageData || v.resultUrl,
               expires: Date.now() + 3600000,
@@ -356,7 +366,16 @@ export function Fit({
       }
       portrait(file);
       zoom(true);
-      show(keys.map((k) => cache.get(k).url));
+      const completed = chosen.filter(
+        (x, i) => cache.get(keys[i])?.expires > Date.now(),
+      );
+      labels(completed);
+      warn(
+        completed.length !== chosen.length
+          ? "One preview is ready. Save it, then retry the unavailable piece with the same photo."
+          : "",
+      );
+      show(completed.map((x) => cache.get(keys[chosen.indexOf(x)]).url));
       form.reset();
       setPhotoUrl("");
     } catch (e) {
@@ -366,6 +385,7 @@ export function Fit({
     } finally {
       setBusy(false);
       lock(false);
+      refresh?.();
     }
   }
   return (
@@ -392,7 +412,12 @@ export function Fit({
         </div>
       </section>
       {images.length ? (
-        <Comparison images={images} chosen={chosen} before={original} />
+        <Comparison
+          key={images[0].slice(-30)}
+          images={images}
+          chosen={outputs}
+          before={original}
+        />
       ) : detail ? (
         <figure>
           {chosen.map((x) => (
@@ -422,15 +447,18 @@ export function Fit({
           Fit, color and drape may vary.
         </p>
         {images.length > 0 ? (
-          <button
-            className="pill mt-3"
-            onClick={() => {
-              show([]);
-              portrait(null);
-            }}
-          >
-            Back to garments
-          </button>
+          <div>
+            {partial && <p role="status">{partial}</p>}
+            <button
+              className="pill mt-3"
+              onClick={() => {
+                show([]);
+                portrait(null);
+              }}
+            >
+              Back to garments
+            </button>
+          </div>
         ) : (
           <>
             <div className="actions fitTabs">
@@ -662,7 +690,7 @@ export function Fit({
                 >
                   <Sparkles />
                   {busy
-                    ? "Generating…"
+                    ? stage
                     : comparing
                       ? "Try on 2 pieces"
                       : "Try on this piece"}

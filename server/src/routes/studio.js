@@ -1,3 +1,4 @@
+import { usage } from "../jobs.js";
 import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import { env } from "../config/env.js";
@@ -27,9 +28,14 @@ r.use((req, res, next) => {
   next();
 });
 r.get("/", async (req, res) => {
-  const remaining = await availableCredits().catch(() => 0);
+  const credits = await availableCredits().catch(() => 0);
+  const quota = credits
+    ? await usage(req.owner).catch(() => ({ remaining: 0 }))
+    : null;
+  const remaining = Math.min(credits, quota?.remaining || 0);
   res.json({
     google,
+    quota,
     connected: !!session(req)?.token,
     ai: !!env.geminiApiKey,
     live: remaining > 0,

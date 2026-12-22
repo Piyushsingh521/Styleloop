@@ -34,14 +34,14 @@ test("consent, single and comparison with a local Clothsy stand-in", async (t) =
   });
   upstream.get("/tryons/:id", (req, res) =>
     res.json({
-      status: "success",
+      status: req.params.id === "3" ? "failed" : "success",
       resultUrl: "https://example.org/" + req.params.id,
     }),
   );
   env.clothsyBaseUrl = await listen(upstream);
   env.clothsyApiKey = "test";
   const base = await listen(app);
-  async function run(pair, consent) {
+  async function run(pair, consent, second = "4") {
     const body = new FormData();
     // Only garment fixtures are used, including in the mock portrait slot.
     const fixture = new Blob([readFileSync("public/img/3.png")], {
@@ -49,7 +49,13 @@ test("consent, single and comparison with a local Clothsy stand-in", async (t) =
     });
     body.append("personImage", fixture);
     body.append("garmentImage", fixture);
-    if (pair) body.append("garmentImage", fixture);
+    if (pair)
+      body.append(
+        "garmentImage",
+        new Blob([readFileSync("public/img/" + second + ".png")], {
+          type: "image/png",
+        }),
+      );
     body.append("consentConfirmed", String(consent));
     return fetch(base + "/api/tryon" + (pair ? "/compare" : ""), {
       method: "POST",
@@ -64,9 +70,30 @@ test("consent, single and comparison with a local Clothsy stand-in", async (t) =
   assert.ok((await single.json()).resultUrl);
   const { left, right } = await pair.json();
   assert.notEqual(left.resultUrl, right.resultUrl);
-  assert.equal(uploads, 5);
-  assert.equal(new Set(keys).size, 3);
+  const retry = await (await run(true, true)).json();
+  assert.equal(retry.left.taskId, left.taskId);
+  assert.equal(uploads, 4);
+  assert.equal(new Set(keys).size, 2);
   assert.ok(keys.every((k) => k.length >= 8));
+  const partial = await (await run(true, true, "16")).json();
+  assert.equal(partial.left.taskId, left.taskId);
+  assert.ok(partial.right.error);
+  const { usage, reserve } = await import("./src/jobs.js");
+  assert.equal(
+    (await usage("local")).remaining,
+    (await usage("local")).limit - 2,
+  );
+  assert.equal(
+    (await usage("another")).remaining,
+    (await usage("another")).limit,
+  );
+  await assert.rejects(reserve("another", ["new"], 0));
+  assert.equal(
+    (await usage("another")).remaining,
+    (await usage("another")).limit,
+  );
+  assert.equal((await run(true, true, "3")).status, 400);
+  assert.equal((await fetch(base + "/api/state")).status, 404);
   assert.ok(
     jobs.every((j) => j.consent && j.personImageId && j.garmentImageId),
   );

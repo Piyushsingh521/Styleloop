@@ -1,5 +1,6 @@
 import { env } from "../config/env.js";
-import { randomUUID } from "node:crypto";
+import { query } from "../db.js";
+import { reserve, refund, metric, fingerprint, fail } from "../jobs.js";
 import { setTimeout as wait } from "node:timers/promises";
 
 let balance;
@@ -78,35 +79,78 @@ async function inlinePreview(resultUrl) {
   }
 }
 
-export async function tryOn(person, garments) {
-  if ((await availableCredits()) < garments.length) {
-    throw Error("Insufficient credits for the selected previews.");
-  }
-  balance = undefined;
-  const personImageId = await upload(person);
-  return Promise.all(
-    garments.map(async ({ file, title }) => {
+const inflight = new Map();
+async function runJob(job, personId, { title, file }) {
+  const key = job.request_id;
+  let submitted = !!job.task;
+  try {
+    let result = job.result;
+    if (!job.task) {
       const garmentImageId = await upload(file);
+      const personImageId = await personId();
+      submitted = true;
       const { id } = await request(
         "/tryons",
         JSON.stringify({ personImageId, garmentImageId, title, consent: true }),
-        { "Content-Type": "application/json", "Idempotency-Key": randomUUID() },
+        { "Content-Type": "application/json", "Idempotency-Key": key },
       );
-      if (!id) throw new Error("Missing try-on ID");
-      for (let i = 0; i < 35; i++) {
-        await wait(2500);
-        const data = await request("/tryons/" + encodeURIComponent(id));
-        if (data.status === "success" && data.resultUrl?.startsWith("https://"))
-          return {
-            resultUrl: data.resultUrl,
-            imageData: await inlinePreview(data.resultUrl),
-            taskId: id,
-            garmentName: title,
-          };
-        if (data.status === "failed")
-          throw new Error(data.message || "Generation failed.");
+      if (!id) throw Error("Missing job");
+      job.task = id;
+      await query("UPDATE styleloop.jobs SET task=$2 WHERE request_id=$1", [
+        key,
+        id,
+      ]);
+    }
+    for (let i = 0; !result && i < 35; i++) {
+      await wait(2500);
+      const data = await request("/tryons/" + encodeURIComponent(job.task));
+      if (data.status === "failed") {
+        submitted = false;
+        throw Error("Generation failed");
       }
-      throw new Error("Clothsy timed out. Check your account before retrying.");
+      if (data.status === "success" && data.resultUrl?.startsWith("https://")) {
+        result = data.resultUrl;
+        await query(
+          "UPDATE styleloop.jobs SET state='done',result=$2 WHERE request_id=$1",
+          [key, result],
+        );
+        await metric("generated");
+      }
+    }
+    if (!result) throw Error("Still pending");
+    return {
+      taskId: job.task,
+      resultUrl: result,
+      imageData: await inlinePreview(result),
+      garmentName: title,
+    };
+  } catch (err) {
+    if (!submitted) await refund(job);
+    await metric("generation_error");
+    throw err;
+  } finally {
+    balance = undefined;
+    inflight.delete(key);
+  }
+}
+export async function tryOn(person, garments, owner) {
+  const keys = garments.map((g) => fingerprint(owner, person, g.file));
+  if (new Set(keys).size !== keys.length)
+    throw fail("Choose two different garments.", 400);
+  const jobs = await reserve(owner, keys, await availableCredits());
+  balance = undefined;
+  let portrait;
+  const personId = () => (portrait ??= upload(person));
+  const settled = await Promise.allSettled(
+    jobs.map((job, i) => {
+      if (!inflight.has(job.request_id))
+        inflight.set(job.request_id, runJob(job, personId, garments[i]));
+      return inflight.get(job.request_id);
     }),
+  );
+  return settled.map((r) =>
+    r.status === "fulfilled"
+      ? r.value
+      : { error: "Preview unavailable. Retry with the same photos to resume." },
   );
 }

@@ -167,7 +167,13 @@ function App({ data }) {
     filter("All");
     stars(false);
   }
+  function refresh() {
+    request("")
+      .then(config)
+      .catch(() => {});
+  }
   function fit(x, compare = false, second = null, scope = null) {
+    refresh();
     if (x) open({ first: x, compare, second, scope });
     else notify("Add a piece to your wardrobe first.");
   }
@@ -850,6 +856,7 @@ function App({ data }) {
                 compare: modal.compare,
                 second: modal.second,
                 scope: modal.scope,
+                refresh,
                 cfg,
                 commit,
                 lock,
