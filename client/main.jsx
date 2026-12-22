@@ -1,3 +1,5 @@
+import { Follow, Week, Batch, ClosetTools } from "./extras";
+import { followUp } from "./stylePlan";
 import { usePair } from "./pair";
 import React, { useState, useEffect, useRef } from "react";
 import { createRoot } from "react-dom/client";
@@ -240,7 +242,11 @@ function App({ data }) {
       } catch {}
     }
   }, [s, now]);
-  async function run(prompt) {
+  async function run(prompt, follow = false) {
+    const history = follow ? answer?.history || [] : [];
+    const message = prompt.trim();
+    if (!message) return;
+    prompt = followUp([...history, { prompt: message }]);
     if (!prompt.trim())
       return notify("Describe an occasion or choose a suggestion.");
     const seq = ++analysis.current;
@@ -252,13 +258,29 @@ function App({ data }) {
     if (cfg.ai)
       try {
         ai = await request("/suggest", {
-          context: { prompt, profile, items: items.map(({ src, ...x }) => x) },
+          context: {
+            prompt,
+            history,
+            profile,
+            items: items.map(({ src, ...x }) => x),
+          },
         });
       } catch {
         notify("Here are ideas based on your wardrobe.");
       }
     if (seq !== analysis.current) return;
-    result({ prompt, ai });
+    const suggestion = decide(prompt, s, ai);
+    result({
+      prompt,
+      ai,
+      history: [
+        ...history,
+        {
+          prompt: message,
+          reply: suggestion.reason + " " + (suggestion.tip || ""),
+        },
+      ].slice(-6),
+    });
     wait(false);
     setTimeout(
       () =>
@@ -445,8 +467,27 @@ function App({ data }) {
               </button>
             </div>
             <b>{x.name}</b>
+            {tab === "Wardrobe" && (
+              <button
+                className="laundry"
+                aria-pressed={!!x.laundry}
+                onClick={() =>
+                  commit({
+                    ...s,
+                    items: items.map((y) =>
+                      y.id === x.id ? { ...y, laundry: !y.laundry } : y,
+                    ),
+                  })
+                }
+              >
+                {x.laundry ? "In laundry · Mark ready" : "Send to laundry"}
+              </button>
+            )}
             <p>
-              {x.category} · {x.wears || 0} wears
+              {x.category} · {x.wears || 0} wears{" "}
+              {x.cost > 0 &&
+                x.wears > 0 &&
+                " · $" + (x.cost / x.wears).toFixed(2) + "/wear"}
             </p>
           </article>
         ))}
@@ -633,6 +674,14 @@ function App({ data }) {
                     indicates a styling example with an estimated price.
                   </p>
                 )}
+                <Follow
+                  history={answer.history}
+                  run={run}
+                  reset={() => {
+                    result(null);
+                    type("");
+                  }}
+                />
                 <div className="cards my-5">
                   {plan.options.map((a, i) => outfit(a, plan, i))}
                 </div>
@@ -681,6 +730,7 @@ function App({ data }) {
               <h1>My wardrobe</h1>
               <div className="actions">
                 {selection.control}
+                <Batch {...{ s, commit, notify }} />
                 {add}
               </div>
             </div>
@@ -694,6 +744,7 @@ function App({ data }) {
                 {hasSamples ? "Remove samples" : "Restore samples"}
               </button>
             </div>
+            <ClosetTools {...{ s, commit, fit }} />
             <div className="railScroll">
               <div className="rail">
                 {seed.slice(0, 7).map((x) => (
@@ -755,7 +806,10 @@ function App({ data }) {
           </>
         )}
         {tab === "Planner" && (
-          <Planner {...{ s, commit, rows, cfg, run, notify, sync }} />
+          <>
+            <Planner {...{ s, commit, rows, cfg, run, notify, sync }} />
+            <Week {...{ s, rows, run, commit }} />
+          </>
         )}
         {tab === "Saved" && (
           <>

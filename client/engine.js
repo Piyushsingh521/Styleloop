@@ -91,6 +91,10 @@ export function decide(text, state, ai = {}) {
     ),
   );
   const scores = (x) =>
+    (/\b(cold|rain)\b/i.test(text) && x.category === "Outerwear" ? 8 : 0) -
+    (/\bhot\b/i.test(text) && ["Outerwear", "Knitwear"].includes(x.category)
+      ? 12
+      : 0) +
     [x.type, x.color, x.category, x.name].filter(
       (v) => v && text.toLowerCase().includes(v.toLowerCase()),
     ).length *
@@ -110,8 +114,29 @@ export function decide(text, state, ai = {}) {
             (kind !== "Casual" && occasion(t) === kind)),
       ) ||
     (kind === "Wedding" && x.category === "Traditional");
-  const relevant = items.filter(match).sort((a, b) => scores(b) - scores(a));
-  const by = (...cats) => relevant.filter((x) => cats.includes(x.category));
+  const excluded = /without |skip |no |avoid /i.test(text)
+    ? text
+        .toLowerCase()
+        .split(/without |skip |no |avoid /)
+        .slice(1)
+        .map((v) => v.split(/[.,·]/)[0])
+    : [];
+  const relevant = items
+    .filter(
+      (x) =>
+        !x.laundry &&
+        match(x) &&
+        !excluded.some(
+          (v) =>
+            [x.type, x.color, x.category].some(
+              (k) => k && v.includes(k.toLowerCase()),
+            ) ||
+            (x.category === "Outerwear" && /jacket|layer/.test(v)),
+        ),
+    )
+    .sort((a, b) => scores(b) - scores(a));
+  const by = (...cats) =>
+    relevant.filter((x) => cats.includes(x.category)).slice(0, 12);
   const outfits = by("Dresses", "Traditional").map((x) => [x]);
   const tops = by("Tops", "Knitwear"),
     bottoms = by("Bottoms"),

@@ -1,3 +1,4 @@
+import { evaluatePurchase } from "./stylePlan";
 import { usePair } from "./pair";
 import React, { useState, useEffect } from "react";
 import {
@@ -217,7 +218,9 @@ export function Shop(props) {
   );
 }
 export function Product({ x, s, commit, fit }) {
-  const y = pair(x, s.items);
+  const evaluation = evaluatePurchase(x, s.items, +s.profile.Max);
+  const y = evaluation.pairs[0];
+  const [wears, estimate] = useState(10);
   return (
     <div className="productDetail">
       <div className="productArt">
@@ -240,6 +243,28 @@ export function Product({ x, s, commit, fit }) {
           Sizes and prices may change. Check the retailer’s size guide before
           ordering.
         </p>
+        <details open>
+          <summary>Should I buy this? · {evaluation.verdict}</summary>
+          <p>{evaluation.reason}</p>
+          <label>
+            Estimated wears
+            <input
+              type="number"
+              min="1"
+              max="9999"
+              value={wears}
+              onChange={(e) => estimate(e.target.value)}
+            />
+          </label>
+          {+wears > 0 && (
+            <p>Estimated cost per wear · ${(x.price / wears).toFixed(2)}</p>
+          )}
+          {evaluation.similar && (
+            <button onClick={() => fit(x, true, evaluation.similar)}>
+              Compare with mine <ArrowRight />
+            </button>
+          )}
+        </details>
         {y && (
           <div className="line">
             <img src={y.src} alt="" />

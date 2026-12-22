@@ -23,6 +23,7 @@ app.use(
     contentSecurityPolicy: {
       directives: {
         "connect-src": [
+          "https://api.open-meteo.com",
           "'self'",
           ...(hosted ? [config.url] : []),
           "https://api.clothsyai.fabricvton.com",
@@ -83,13 +84,9 @@ app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
   const status = err.status >= 400 && err.status < 600 ? err.status : 500;
   console.error(JSON.stringify({ status, method: req.method, kind: err.name }));
-  res
-    .status(status)
-    .json({
-      error:
-        status === 413
-          ? "Request too large"
-          : "Request could not be completed.",
-    });
+  res.status(status).json({
+    error:
+      status === 413 ? "Request too large" : "Request could not be completed.",
+  });
 });
 export default app;

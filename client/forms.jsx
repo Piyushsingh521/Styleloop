@@ -138,6 +138,8 @@ export function Editor({ item, s, commit, close, cfg }) {
           e.preventDefault();
           if (!v.src || !v.name.trim())
             return status("Add a photo and a name.");
+          if (s.items.some((x) => x.id !== v.id && x.src === v.src))
+            return status("That photo is already in your wardrobe.");
           commit({
             ...s,
             items: item
@@ -196,6 +198,27 @@ export function Editor({ item, s, commit, close, cfg }) {
               )}
             </label>
           ))}
+          <label>
+            Cost ($)
+            <input
+              type="number"
+              min="0"
+              step="0.01"
+              value={v.cost || ""}
+              onChange={(e) => set({ ...v, cost: e.target.value })}
+            />
+          </label>
+          <label>
+            Season
+            <select
+              value={v.season || "All"}
+              onChange={(e) => set({ ...v, season: e.target.value })}
+            >
+              {["All", "Spring", "Summer", "Fall", "Winter"].map((x) => (
+                <option key={x}>{x}</option>
+              ))}
+            </select>
+          </label>
           {item && (
             <button
               type="button"

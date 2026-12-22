@@ -231,8 +231,8 @@ export function Planner({ s, commit, rows, cfg, run, notify, sync }) {
         }
       />
       <p className="mt-5">
-        Alerts run while StyleLoop is open. Google sync is read-only. Imported
-        events stay on this device.
+        Alerts run while StyleLoop is open. Google sync is read-only. Calendar
+        imports are saved with your wardrobe.
       </p>
     </>
   );

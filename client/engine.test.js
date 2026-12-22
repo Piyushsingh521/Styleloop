@@ -33,3 +33,26 @@ test("negative feedback reranks repeat looks", () => {
     id,
   );
 });
+
+import { week, followUp, evaluatePurchase } from "./stylePlan.js";
+test("stylist follows a request and excludes laundry", () => {
+  const next = followUp([
+    { prompt: "interview" },
+    { prompt: "skip the jacket" },
+  ]);
+  const plan = decide(next, state);
+  assert.equal(plan.kind, "Work");
+  assert.ok(plan.options.flat().every((x) => x.category !== "Outerwear"));
+  const washed = {
+    ...state,
+    items: state.items.map((x) => ({ ...x, laundry: x.id === "18" })),
+  };
+  assert.ok(
+    week(washed, []).every((d) => d.options.flat().every((x) => x.id !== "18")),
+  );
+  assert.equal(week(washed, []).length, 7);
+  assert.equal(
+    evaluatePurchase(seed[0], state.items, 100).verdict,
+    "Rewear first",
+  );
+});

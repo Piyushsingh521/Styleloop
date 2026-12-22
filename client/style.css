@@ -1136,3 +1136,89 @@ button:disabled {
     padding: 6px;
   }
 }
+
+.follow,
+.week,
+.builder,
+.productDetail details {
+  border-radius: 18px;
+  background: #fff;
+  padding: 20px;
+  margin: 18px 0;
+  border: 1px solid var(--line);
+}
+summary {
+  cursor: pointer;
+  color: var(--wine);
+  font-weight: 600;
+}
+.follow .prompt {
+  margin: 12px 0;
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+.follow details div {
+  padding: 9px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.weekGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  margin: 18px 0;
+}
+.weekGrid article {
+  padding: 12px;
+  background: #f8f5f3;
+  border-radius: 15px;
+  display: grid;
+  align-content: start;
+  gap: 9px;
+}
+.weekGrid button {
+  font-size: 12px;
+  color: var(--wine);
+  text-align: left;
+  justify-content: start;
+}
+.weekGrid article > div {
+  display: flex;
+  height: 78px;
+  align-items: center;
+  gap: 3px;
+}
+.weekGrid img {
+  width: 0;
+  flex: 1;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  max-height: 75px;
+}
+.weekGrid p,
+.builder p,
+.laundry {
+  font-size: 12px;
+}
+.builder > * + *,
+.productDetail details > * + * {
+  margin-top: 12px;
+}
+.laundry {
+  color: var(--wine);
+  margin: 6px 0;
+}
+@media (max-width: 1100px) {
+  .weekGrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .weekGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .week,
+  .follow,
+  .builder {
+    padding: 12px;
+  }
+}
