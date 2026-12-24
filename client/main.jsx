@@ -431,9 +431,9 @@ function App({ data }) {
         if (!detectedGender) {
           suggestions = [
             "Men's smart-casual",
-            "Men's casual",
             "Women's smart-casual",
-            "Women's dressy",
+            "Men's casual",
+            "Use my closet",
           ];
           ai = {
             ...ai,
@@ -444,8 +444,8 @@ function App({ data }) {
           suggestions = [
             "Smart-casual indoor",
             "Relaxed casual",
-            "Warm / outdoor",
             "Dressed up evening",
+            "Use my closet",
           ];
           ai = {
             ...ai,

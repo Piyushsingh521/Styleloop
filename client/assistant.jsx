@@ -28,7 +28,7 @@ export function Assistant({
   const ideas = answer?.suggestions?.length
     ? answer.suggestions
     : history.length
-      ? ["Show results now", "Under $100", "Use my closet"]
+      ? ["Try blue", "Under $100", "Use my closet"]
       : department === "Men's"
         ? ["Birthday dinner", "Work interview", "Smart-casual jacket under $150"]
         : department === "Women's"

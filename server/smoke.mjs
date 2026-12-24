@@ -24,9 +24,10 @@ try {
   const message = p.getByLabel("Message the style assistant");
   await message.fill("Style me for an interview");
   await message.press("Enter");
+  await hit("Use my closet");
   await p.waitForSelector(".chatPieces img");
   await hit("Try blue");
-  await p.locator(".styleChat .mine").nth(1).waitFor();
+  await p.locator(".styleChat .mine").nth(2).waitFor();
   await p.locator(".styleChat").getByText("Start over").click();
   await p.click(".close");
   await hit("Open fitting room");
