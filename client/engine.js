@@ -44,6 +44,7 @@ const examples = seed.map((x) => ({
 export const catalog = [...products, ...examples];
 export const example = {
   Name: "",
+  For: "All",
   Styles: "Classic, Minimal",
   Colors: "Black, White, Navy",
   Occasions: "Work, Dinner",
@@ -81,6 +82,36 @@ export const key = (items) =>
     .map((x) => x.id)
     .sort()
     .join(":");
+export function itemGender(x) {
+  if (x?.gender) return x.gender;
+  const text = [x?.name, x?.type, x?.url].filter(Boolean).join(" ");
+  if (
+    /\b(women|women's|womens|woman|female|ladies|dress|dresses|skirt|blouse|camisole|cami|romper|legging|anarkali|lehenga)\b/i.test(
+      text,
+    ) ||
+    /\/(womens-|f-)/i.test(x?.url || "") ||
+    ["18", "19", "look3", "look4"].includes(x?.id)
+  )
+    return "women";
+  if (
+    /\b(men|men's|mens|man|male)\b/i.test(text) ||
+    /\/(mens-|m-)/i.test(x?.url || "") ||
+    x?.brand === "Taylor Stitch"
+  )
+    return "men";
+  return "unisex";
+}
+export function matchesGender(x, profileFor) {
+  const target =
+    profileFor === "Men's" || profileFor === "men"
+      ? "men"
+      : profileFor === "Women's" || profileFor === "women"
+        ? "women"
+        : "";
+  if (!target) return true;
+  const g = itemGender(x);
+  return g === target || g === "unisex";
+}
 export function decide(text, state, ai = {}) {
   const { items, profile: p, looks } = state;
   const kind = Object.hasOwn(dress, ai.occasion) ? ai.occasion : occasion(text);
@@ -125,6 +156,7 @@ export function decide(text, state, ai = {}) {
     .filter(
       (x) =>
         !x.laundry &&
+        matchesGender(x, p.For) &&
         match(x) &&
         !excluded.some(
           (v) =>
@@ -170,6 +202,7 @@ export function decide(text, state, ai = {}) {
     .filter(
       (x) =>
         x.available !== false &&
+        matchesGender(x, p.For) &&
         !items.some((y) => y.src === x.src) &&
         match(x) &&
         needs.includes(x.category) &&

@@ -246,6 +246,33 @@ p {
   padding: 15px 23px;
   background: var(--wine);
 }
+.micBtn {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border-radius: 50%;
+  flex: none;
+  color: var(--muted);
+  background: transparent;
+}
+.micBtn:hover:not(:disabled) {
+  background: var(--pink);
+  color: var(--wine);
+}
+.micBtn.listening {
+  background: var(--wine);
+  color: white;
+  animation: pulseMic 1.2s ease-in-out infinite;
+}
+@keyframes pulseMic {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 #833a5255;
+  }
+  50% {
+    box-shadow: 0 0 0 7px #833a5200;
+  }
+}
 .prompts button {
   background: #ffffff66;
   border: 1px solid #fff9;

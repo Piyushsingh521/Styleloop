@@ -79,7 +79,7 @@ app.use("/api", (req, res, next) =>
     : identify(req, res, next),
 );
 app.use("/api/billing", limit(8, true), billing);
-app.use("/api/retail", limit(20, true), retail);
+app.use("/api/retail", limit(90, true), retail);
 app.use("/api/tryon", limit(8, true), tryon);
 app.use("/api/studio/suggest", limit(12, true));
 app.use("/api/studio", express.json({ limit: "7mb" }), studio);

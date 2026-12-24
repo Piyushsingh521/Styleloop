@@ -1,4 +1,5 @@
 import { Assistant } from "./assistant";
+import { VoiceButton } from "./voice";
 import snapshot from "./products.json";
 import { api } from "./account";
 import { Follow, Week, Batch, ClosetTools } from "./extras";
@@ -298,10 +299,65 @@ function App({ data }) {
     if (!prompt.trim())
       return notify("Describe an occasion or choose a suggestion.");
     const seq = ++analysis.current;
+    const explicitFor = chat
+      ? /\b(i am male|i'm male|male|for men|men's|mens|menswear|for a guy)\b/i.test(
+          message,
+        )
+        ? "Men's"
+        : /\b(i am female|i'm female|female|for women|women's|womens|womenswear|ladies)\b/i.test(
+              message,
+            )
+          ? "Women's"
+          : ""
+      : "";
+    const activeProfile = explicitFor
+      ? { ...profile, For: explicitFor }
+      : profile;
+    if (explicitFor && explicitFor !== profile.For) {
+      commit({ ...latest.current, profile: activeProfile });
+    }
     type(prompt);
     if (!chat) go("Studio");
     wait(true);
     if (!chat) result(null);
+    const combined = chat
+      ? [...history.map((h) => h.prompt), message].join(" ")
+      : message;
+    const forceNow = chat && /show results now/i.test(message);
+    const wantsCloset = /\b(closet|wardrobe|owned|rewear)\b/i.test(combined);
+    const detectedGender =
+      activeProfile.For === "Men's"
+        ? "men"
+        : activeProfile.For === "Women's"
+          ? "women"
+          : /\b(men|men's|mens|man|male|guys|boys)\b/i.test(combined)
+            ? "men"
+            : /\b(women|women's|womens|woman|female|ladies|girls|dress|dresses)\b/i.test(
+                  combined,
+                )
+              ? "women"
+              : "";
+    const hasVibe =
+      /\b(casual|smart-casual|smart casual|formal|dressy|relaxed|club|lounge|indoor|outdoor|warm|cool|cold|rain|evening|day)\b/i.test(
+        combined,
+      );
+    const hasBudget = /(\$\s*\d+|under\s+\d+|below\s+\d+|budget)/i.test(
+      combined,
+    );
+    const colorMatch = combined.match(
+      /\b(black|white|navy|blue|red|green|olive|grey|gray|brown|tan|beige|cream|pink|rust|indigo|burgundy)\b/i,
+    );
+    const typeMatch = combined.match(
+      /\b(dress|dresses|shirt|shirts|tee|tees|top|tops|jacket|jackets|blazer|coat|sweater|hoodie|knit|pant|pants|trouser|trousers|jean|jeans|skirt|short|shorts|button-down|oxford)\b/i,
+    );
+    const missing = chat
+      ? [
+          !detectedGender && "gender (men's or women's)",
+          !hasVibe && "formality & setting/weather (casual, smart-casual, dressed up, indoor/outdoor)",
+          !typeMatch && "specific garment type & color",
+          !hasBudget && "budget (e.g. under $100) or closet-only",
+        ].filter(Boolean)
+      : [];
     let ai = {};
     if (cfg.ai)
       try {
@@ -310,14 +366,15 @@ function App({ data }) {
             chat,
             prompt,
             history,
-            profile,
+            missing,
+            profile: activeProfile,
             ...(chat
               ? {
                   outfits: Object.fromEntries(
                     Object.keys(dress).map((occasion) => {
                       const { action, options } = decide(
                         prompt,
-                        { ...s, inventory },
+                        { ...s, profile: activeProfile, inventory },
                         { occasion },
                       );
                       return [
@@ -348,7 +405,139 @@ function App({ data }) {
         notify("Here are ideas based on your wardrobe.");
       }
     if (seq !== analysis.current) return;
-    const suggestion = decide(prompt, { ...s, inventory }, ai);
+    if (
+      chat &&
+      !explicitFor &&
+      (ai.detectedGender === "men" || ai.detectedGender === "women")
+    ) {
+      const nextFor = ai.detectedGender === "men" ? "Men's" : "Women's";
+      if (activeProfile.For !== nextFor) {
+        commit({
+          ...latest.current,
+          profile: { ...latest.current.profile, For: nextFor },
+        });
+      }
+    }
+    let external = Array.isArray(ai.external) ? ai.external : [];
+    let searchLinks = Array.isArray(ai.searchLinks) ? ai.searchLinks : [];
+    let searchBudget = ai.searchBudget ?? null;
+    let needInfo = Boolean(ai.needInfo);
+    let suggestions = Array.isArray(ai.suggestions) ? ai.suggestions : [];
+    if (chat && !wantsCloset && !forceNow && missing.length > 0) {
+      needInfo = true;
+      external = [];
+      searchLinks = [];
+      if (!ai.needInfo || !ai.reply) {
+        if (!detectedGender) {
+          suggestions = [
+            "Men's smart-casual",
+            "Men's casual",
+            "Women's smart-casual",
+            "Women's dressy",
+          ];
+          ai = {
+            ...ai,
+            reply:
+              "First, is this for men's or women's, and what's the vibe—casual, smart-casual, or dressed up?",
+          };
+        } else if (!hasVibe) {
+          suggestions = [
+            "Smart-casual indoor",
+            "Relaxed casual",
+            "Warm / outdoor",
+            "Dressed up evening",
+          ];
+          ai = {
+            ...ai,
+            reply:
+              "Got it. What setting or weather should I plan for (indoor vs. outdoor, warm vs. cool) and how dressed up do you want to be?",
+          };
+        } else {
+          suggestions =
+            detectedGender === "men"
+              ? [
+                  "Navy shirt under $120",
+                  "Casual jacket under $150",
+                  "Sweater under $100",
+                  "Use my closet",
+                ]
+              : [
+                  "Dress under $100",
+                  "Sweater under $110",
+                  "Jacket under $150",
+                  "Use my closet",
+                ];
+          ai = {
+            ...ai,
+            reply:
+              "What specific clothing piece and color are you looking for (e.g. navy shirt, black jacket), and what's your max budget?",
+          };
+        }
+      }
+    } else if (
+      chat &&
+      !wantsCloset &&
+      !external.length &&
+      (typeMatch || forceNow)
+    ) {
+      const max = Number(
+        combined.match(/(?:under|below|\$)\s*(\d+)/i)?.[1] ||
+          activeProfile.Max ||
+          150,
+      );
+      const q = [colorMatch?.[1], typeMatch?.[1] || "shirt"]
+        .filter(Boolean)
+        .join(" ");
+      searchBudget = max;
+      try {
+        const r = await api(
+          "/api/retail/search?" +
+            new URLSearchParams({
+              q,
+              gender: detectedGender,
+              max: String(max),
+              limit: "4",
+            }),
+        );
+        if (r.ok) {
+          const data = await r.json();
+          external = data.items || [];
+          searchLinks = data.searchLinks || [];
+          searchBudget = data.maxPrice ?? max;
+          if (!ai.reply) {
+            if (external.length) {
+              ai = {
+                ...ai,
+                reply:
+                  "Here are tailored " +
+                  (detectedGender ? detectedGender + "'s " : "") +
+                  "matches under $" +
+                  max +
+                  ": " +
+                  external
+                    .slice(0, 3)
+                    .map((x) => `${x.brand} ${x.name} ($${x.price})`)
+                    .join(", ") +
+                  ".",
+              };
+            } else if (searchLinks.length) {
+              ai = {
+                ...ai,
+                reply:
+                  "No exact Shopify match under $" +
+                  max +
+                  ", so you can search H&M, Zara, or Amazon directly below.",
+              };
+            }
+          }
+        }
+      } catch {}
+    }
+    const suggestion = decide(
+      prompt,
+      { ...s, profile: activeProfile, inventory },
+      ai,
+    );
     const generated = typeof ai.reply === "string" && ai.reply.trim();
     const outfit = suggestion.options[0]?.map((x) => x.name).join(" + ");
     const fallback = [
@@ -362,17 +551,25 @@ function App({ data }) {
       .filter(Boolean)
       .join(" ");
     result({
+      chat: Boolean(chat),
       prompt,
       ai,
+      needInfo,
+      suggestions,
+      external,
+      searchLinks,
+      searchBudget,
       history: [
         ...history,
         {
           prompt: message,
           reply: generated || fallback,
           source:
-            generated || suggestion.tip
-              ? "Gemini"
-              : "Local wardrobe suggestions",
+            external.length > 0 && !ai.tip
+              ? "Live brands"
+              : generated || suggestion.tip
+                ? "Gemini"
+                : "Local wardrobe suggestions",
         },
       ].slice(-6),
     });
@@ -722,7 +919,10 @@ function App({ data }) {
                   className="prompt"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    run(text);
+                    if (!text.trim())
+                      return notify("Describe an occasion or choose a suggestion.");
+                    open("assistant");
+                    run(text, false, true);
                   }}
                 >
                   <input
@@ -731,6 +931,15 @@ function App({ data }) {
                     maxLength={400}
                     onChange={(e) => type(e.target.value)}
                     placeholder="I have a client meeting tomorrow…"
+                  />
+                  <VoiceButton
+                    disabled={thinking}
+                    onText={type}
+                    onFinal={(spoken) => {
+                      open("assistant");
+                      run(spoken, false, true);
+                    }}
+                    onError={(msg) => msg && notify(msg)}
                   />
                   <button className="primary" disabled={thinking}>
                     {thinking ? "Styling…" : "Style me"}
@@ -993,7 +1202,10 @@ function App({ data }) {
         <button
           className="askStyle"
           aria-haspopup="dialog"
-          onClick={() => open("assistant")}
+          onClick={() => {
+            if (answer && !answer.chat) result(null);
+            open("assistant");
+          }}
         >
           <Sparkles />
           Ask stylist
@@ -1005,7 +1217,12 @@ function App({ data }) {
             <Assistant
               {...{ answer, plan, thinking }}
               ai={cfg.ai}
+              department={profile.For || "All"}
+              setDepartment={(nextFor) =>
+                commit({ ...s, profile: { ...profile, For: nextFor } })
+              }
               ask={(message) => run(message, true, true)}
+              fit={(item) => fit(item)}
               reset={() => {
                 result(null);
                 type("");

@@ -1,14 +1,40 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Sparkles, ArrowUp, ArrowRight } from "lucide-react";
+import { Sparkles, ArrowUp, ArrowRight, ArrowUpRight, ScanLine } from "lucide-react";
+import { VoiceButton } from "./voice";
 import "./assistant.css";
 
-export function Assistant({ answer, plan, thinking, ai, ask, reset, view }) {
+export function Assistant({
+  answer,
+  plan,
+  thinking,
+  ai,
+  department = "All",
+  setDepartment,
+  ask,
+  reset,
+  view,
+  fit,
+}) {
   const [draft, setDraft] = useState("");
+  const [voiceNote, setVoiceNote] = useState("");
   const log = useRef(null);
   useEffect(() => {
     log.current.scrollTop = log.current.scrollHeight;
   }, [answer, thinking]);
   const history = answer?.history || [];
+  const external = answer?.external || [];
+  const searchLinks = answer?.searchLinks || [];
+  const searchBudget = answer?.searchBudget;
+  const ideas = answer?.suggestions?.length
+    ? answer.suggestions
+    : history.length
+      ? ["Show results now", "Under $100", "Use my closet"]
+      : department === "Men's"
+        ? ["Birthday dinner", "Work interview", "Smart-casual jacket under $150"]
+        : department === "Women's"
+          ? ["Birthday dinner", "Work interview", "Midi dress under $100"]
+          : ["Birthday dinner", "Work interview", "Weekend travel"];
+
   function send(message) {
     if (thinking || !message.trim()) return;
     ask(message.trim());
@@ -16,16 +42,35 @@ export function Assistant({ answer, plan, thinking, ai, ask, reset, view }) {
   }
   return (
     <section className="styleChat">
-      <div>
-        <small>
-          <Sparkles /> {ai ? "Gemini enabled" : "Local wardrobe suggestions"}
-        </small>
-        <h2>Style assistant</h2>
+      <div className="between">
+        <div>
+          <small>
+            <Sparkles /> {ai ? "Gemini enabled" : "Local wardrobe suggestions"}
+          </small>
+          <h2>Style assistant</h2>
+        </div>
+        <div className="actions deptPills" role="group" aria-label="Department">
+          {[
+            ["All", "All"],
+            ["Men's", "Male"],
+            ["Women's", "Female"],
+          ].map(([val, label]) => (
+            <button
+              key={val}
+              type="button"
+              className={"pill " + (department === val ? "on" : "")}
+              aria-pressed={department === val}
+              onClick={() => setDepartment?.(val)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
       <div ref={log} role="log" aria-label="Styling messages">
         <p>
-          What are you dressing for? I can put together a look from your closet
-          or help you decide what to buy.
+          What are you dressing for? Tell me your occasion, or share a budget
+          and clothing type to search live brands.
         </p>
         {history.map(({ prompt, reply, source }, i) => (
           <React.Fragment key={i}>
@@ -37,8 +82,67 @@ export function Assistant({ answer, plan, thinking, ai, ask, reset, view }) {
           </React.Fragment>
         ))}
         {thinking ? (
-          <p role="status">Checking your wardrobe…</p>
+          <p role="status">Checking wardrobe &amp; live brands…</p>
+        ) : external.length > 0 || searchLinks.length > 0 ? (
+          <>
+            {external.length > 0 && (
+              <div className="chatBrands">
+                {external.map((x) => (
+                  <figure key={x.id} className="chatCard">
+                    <img src={x.src} alt={x.name} />
+                    <figcaption>
+                      <small>{x.brand}</small>
+                      <strong>{x.name}</strong>
+                      <span>${x.price}</span>
+                    </figcaption>
+                    <div className="chatCardActions">
+                      <button
+                        type="button"
+                        className="pill"
+                        onClick={() => fit(x)}
+                      >
+                        <ScanLine />
+                        Try on
+                      </button>
+                      <a
+                        className="pill"
+                        href={x.url}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Shop
+                        <ArrowUpRight />
+                      </a>
+                    </div>
+                  </figure>
+                ))}
+              </div>
+            )}
+            {searchLinks.length > 0 && (
+              <div className="chatRetailers">
+                <small>
+                  Search more retailers
+                  {searchBudget ? ` (under $${searchBudget})` : ""}
+                </small>
+                <div className="actions">
+                  {searchLinks.map((link) => (
+                    <a
+                      key={link.brand}
+                      className="pill"
+                      href={link.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Search {link.brand}
+                      <ArrowUpRight />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
         ) : (
+          !answer?.needInfo &&
           plan && (
             <>
               <div className="chatPieces">
@@ -57,14 +161,16 @@ export function Assistant({ answer, plan, thinking, ai, ask, reset, view }) {
         )}
       </div>
       <div className="chatIdeas">
-        {(history.length
-          ? ["Try blue", "Skip the jacket"]
-          : ["Style me for an interview", "Dinner party", "Weekend travel"]
-        ).map((q) => (
+        {ideas.map((q) => (
           <button key={q} disabled={thinking} onClick={() => send(q)}>
             {q}
           </button>
         ))}
+        {answer?.needInfo && (
+          <button disabled={thinking} onClick={() => send("Show results now")}>
+            Show results now
+          </button>
+        )}
         {history.length > 0 && (
           <button
             disabled={thinking}
@@ -90,8 +196,18 @@ export function Assistant({ answer, plan, thinking, ai, ask, reset, view }) {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder={
-            history.length ? "Refine this look…" : "Ask about an outfit…"
+            answer?.needInfo
+              ? "e.g. Dress under $100…"
+              : history.length
+                ? "Refine budget, brand, or style…"
+                : "Ask about an outfit or tap the mic…"
           }
+        />
+        <VoiceButton
+          disabled={thinking}
+          onText={setDraft}
+          onFinal={(spoken) => send(spoken)}
+          onError={setVoiceNote}
         />
         <button
           className="primary"
@@ -101,6 +217,7 @@ export function Assistant({ answer, plan, thinking, ai, ask, reset, view }) {
           <ArrowUp />
         </button>
       </form>
+      {voiceNote && <p role="alert">{voiceNote}</p>}
       {ai && (
         <p>
           Messages, style preferences and garment details are shared with

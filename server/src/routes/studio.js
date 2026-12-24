@@ -4,6 +4,7 @@ import { Router } from "express";
 import { randomUUID } from "node:crypto";
 import { env } from "../config/env.js";
 import { availableCredits } from "../services/clothsy.service.js";
+import { searchExternal } from "../catalog.js";
 const r = Router(),
   sessions = new Map();
 const {
@@ -175,7 +176,14 @@ r.post("/suggest", async (req, res) => {
     parts.push({
       text:
         (context?.chat
-          ? "You are StyleLoop’s personal stylist. Return JSON with occasion (a key from outfits), choice (zero-based index in that occasion's options), tip and reply (strings). Answer the latest question conversationally in up to three sentences, respecting previous messages and budget. Recommend only garments from the chosen option. Use their exact names. Clearly identify purchases. If no option fits, explain the gap and set choice to 0. User data: "
+          ? [
+              "You are StyleLoop’s personal stylist.",
+              "Return JSON only with keys: needInfo (boolean), detectedGender ('men'|'women'|''), occasion (key from outfits), choice (0-based integer), tip (string), reply (string), suggestions (array of 3-4 short strings), search (object or null).",
+              "Rule 1 (Gender): Check profile.For ('Men’s' or 'Women’s') and conversation history/prompt. Never recommend women's items to men or men's items to women. Set detectedGender to 'men' or 'women' if stated.",
+              "Rule 2 (Ask specific follow-up questions BEFORE showing results): Check context.missing (an array of missing specifics computed from the user's messages). If context.missing is non-empty AND the user has NOT said 'show results now', you MUST set needInfo: true, search: null, tip: '', ask 1-2 short targeted questions in reply specifically for the items listed in context.missing (e.g. gender, formality/setting/weather, specific garment type & color, or budget), and return 3-4 tailored clickable suggestions for this step.",
+              "Rule 3 (When specifics are ready, or user says 'show results now'): set needInfo: false. If they want to buy/browse brands, set search: { query (specific keywords combining color/style/type, e.g. 'navy linen shirt'), category ('Tops'|'Outerwear'|'Knitwear'|'Bottoms'|'Dresses'|'Footwear'|'Accessories'|''), gender ('men'|'women'|''), minPrice (number >= 0), maxPrice (number > 0), brand (optional string) } and give a tailored reply + tip matching their exact occasion, weather/setting, and budget (without inventing fake URLs or prices). If they want closet-only styling, set search: null and recommend exact garment names from outfits.",
+              "User data: ",
+            ].join(" ")
           : "Return JSON with occasion (Work, Party, Travel, Casual or Wedding), ids (ranked array of up to 3 matching closet item IDs), tip (one concrete sentence using their preferences). User data: ") +
         JSON.stringify(context)?.slice(0, 30000),
     });
@@ -199,6 +207,45 @@ r.post("/suggest", async (req, res) => {
     const response = JSON.parse(data.candidates[0].content.parts[0].text);
     if (!response || typeof response !== "object" || Array.isArray(response))
       throw Error("Invalid suggestion");
+    if (
+      context?.chat &&
+      !response.needInfo &&
+      response.search &&
+      typeof response.search === "object"
+    ) {
+      const profileGender =
+        context.profile?.For === "Men's"
+          ? "men"
+          : context.profile?.For === "Women's"
+            ? "women"
+            : "";
+      const activeGender =
+        response.search.gender || response.detectedGender || profileGender;
+      const { items, searchLinks, maxPrice } = await searchExternal({
+        query: response.search.query || context.prompt,
+        category: response.search.category || "",
+        gender: activeGender,
+        min: response.search.minPrice ?? 0,
+        max: response.search.maxPrice ?? context.profile?.Max ?? 150,
+        brand: response.search.brand || "",
+        limit: 4,
+      });
+      response.external = items;
+      response.searchLinks = searchLinks;
+      response.searchBudget = maxPrice;
+      if (items.length) {
+        const preview = items
+          .slice(0, 3)
+          .map((x) => `${x.brand} ${x.name} ($${x.price})`)
+          .join(", ");
+        response.reply =
+          (response.reply ? response.reply.trim() + " " : "") +
+          `Live matches within budget: ${preview}.`;
+      } else {
+        response.reply =
+          `I couldn't find an exact match in our live Shopify stores under $${maxPrice}, so you can search H&M, Zara, or Amazon directly below.`;
+      }
+    }
     res.json(response);
   } catch {
     res.sendStatus(502);

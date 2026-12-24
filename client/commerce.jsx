@@ -16,6 +16,7 @@ import {
   Check,
 } from "lucide-react";
 import { saveImage, removeImage, loadImages, cloud } from "./account";
+import { matchesGender } from "./engine";
 import products from "./products.json";
 
 const money = (x) => "$" + x.price;
@@ -100,6 +101,7 @@ export function Shop(props) {
   const { profile: p } = props.s;
   const list = products.filter(
     (x) =>
+      matchesGender(x, p.For) &&
       (cat === "All" || x.category === cat) &&
       (!brand || x.brand === brand) &&
       (!size || x.sizes.some((v) => v.split(" - ")[0] === size)) &&
@@ -170,6 +172,20 @@ export function Shop(props) {
       </div>
       <div className="between mb-5">
         <div className="actions">
+          <select
+            aria-label="Department"
+            value={p.For || "All"}
+            onChange={(e) =>
+              props.commit({
+                ...props.s,
+                profile: { ...p, For: e.target.value },
+              })
+            }
+          >
+            <option value="All">All (Men &amp; Women)</option>
+            <option value="Men's">Male (Men&apos;s)</option>
+            <option value="Women's">Female (Women&apos;s)</option>
+          </select>
           <select
             aria-label="Brand"
             value={brand}

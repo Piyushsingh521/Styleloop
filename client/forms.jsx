@@ -2,7 +2,7 @@ import { api, cloud, Account } from "./account";
 import { Comparison, sample } from "./commerce";
 import React, { useState, useRef, useEffect } from "react";
 import { X, Upload, Trash2, Sparkles, Check, Heart } from "lucide-react";
-import { categories, guess, catalog } from "./engine";
+import { categories, guess, catalog, matchesGender } from "./engine";
 export async function request(path, body) {
   const r = await api(
     "/api/studio" + path,
@@ -39,7 +39,7 @@ export function Modal({ close, children, wide }) {
   );
 }
 export function Profile({ s, commit, close }) {
-  const [p, set] = useState(s.profile);
+  const [p, set] = useState({ For: "All", ...s.profile });
   return (
     <>
       <small>Personalize StyleLoop</small>
@@ -63,6 +63,7 @@ export function Profile({ s, commit, close }) {
         {Object.entries(p).map(([k, v]) => (
           <label key={k}>
             {{
+              For: "Gender / Department",
               Styles: "Preferred styles",
               Colors: "Favorite colors",
               Occasions: "Usual occasions",
@@ -71,14 +72,25 @@ export function Profile({ s, commit, close }) {
               Min: "Minimum ($)",
               Max: "Maximum ($)",
             }[k] || k}
-            <input
-              maxLength={140}
-              type={["Min", "Max"].includes(k) ? "number" : "text"}
-              required={["Min", "Max"].includes(k)}
-              min="0"
-              value={v}
-              onChange={(e) => set({ ...p, [k]: e.target.value })}
-            />
+            {k === "For" ? (
+              <select
+                value={v || "All"}
+                onChange={(e) => set({ ...p, For: e.target.value })}
+              >
+                <option value="All">All</option>
+                <option value="Men's">Male (Men&apos;s)</option>
+                <option value="Women's">Female (Women&apos;s)</option>
+              </select>
+            ) : (
+              <input
+                maxLength={140}
+                type={["Min", "Max"].includes(k) ? "number" : "text"}
+                required={["Min", "Max"].includes(k)}
+                min="0"
+                value={v}
+                onChange={(e) => set({ ...p, [k]: e.target.value })}
+              />
+            )}
           </label>
         ))}
         <button className="primary col-span-full">Save profile</button>
@@ -281,7 +293,14 @@ export function Fit({
     },
     [photoUrl],
   );
+  const extra = [first, second].filter(
+    (x) =>
+      x &&
+      !s.items.some((y) => y.id === x.id) &&
+      !catalog.some((y) => y.id === x.id),
+  );
   const list = scope || [
+    ...extra,
     ...s.items,
     ...catalog
       .map((x) => inventory.find((y) => y.id === x.id) || x)
@@ -290,6 +309,7 @@ export function Fit({
           x.id === first.id ||
           x.id === second?.id ||
           (x.url &&
+            matchesGender(x, s.profile.For) &&
             !s.items.some((y) => y.src === x.src) &&
             x.price >= +s.profile.Min &&
             x.price <= +s.profile.Max),
